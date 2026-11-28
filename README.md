@@ -230,8 +230,6 @@ kinesis/
 | **P. Samuel Vijay** | 2451-23-749-051 | Backend, Fraud Detection, Android |
 | **A. Sriharsh** | 2451-23-749-060 | Web dApp, Token Economics, Data Collection |
 
-**Guide**: [Guide Name]  
-**Head of Department**: [HOD Name]
 
 ---
 
