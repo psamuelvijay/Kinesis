@@ -1,0 +1,254 @@
+\chapter{Data Collection Plan and Evaluation Methodology}
+\label{ch:eval}
+
+\section{Nature of this Chapter}
+\label{sec:eval-nature}
+This chapter describes what the project will collect and how it will evaluate the proposed system. It is a plan. No data described here has been collected for this report, no experiment has been run, and no performance figure is claimed. The plan is written so that the evaluation can answer the research question of Section~\ref{sec:rq} fairly, and it records the lessons from an earlier small project of the team, in which a high accuracy figure hid a false-alarm rate of about one in twelve, a balanced test set was created by resampling, and the test data came from the same short collection as the training data.
+
+\section{Data Requirements}
+\label{sec:data-req}
+The data has to support the following needs.
+
+\begin{itemize}[leftmargin=*]
+\item Training and testing of the baselines B0 to B3 and of the fusion model B4 (Section~\ref{sec:baselines}).
+\item Measurement of the headline metric, false blocks per device-hour, on people who were not used for training.
+\item Measurement of the detection rate for each attack type, including attack types that were not seen in training.
+\item Splits by subject, by device and by attack type. This requires many people, several phone models and several attacks, and it requires that no label is tied to one person, one phone or one placement.
+\item An audit of the error of the step counter of the operating system on counted bouts of walking.
+\end{itemize}
+
+\section{Sensor Data Collection Plan}
+\label{sec:sensor-plan}
+
+\subsection{Data Streams}
+A data collection application on Android phones will record the following streams during every session. The accelerometer and the gyroscope will be sampled at 100 Hz, and every sample will carry a timestamp from the monotonic elapsed-realtime clock, so that no resampling against the wall clock is needed. Location will be recorded at 1 Hz from both the fused and the GPS providers, together with the flag that shows whether a fix came from a mock provider. The step detector events and the cumulative step counter will also be recorded. Session metadata will include a pseudonymous subject identifier, the phone model, the placement and orientation of the phone, the environment, the speed label and the task identifier.
+
+\subsection{Label Schema}
+\label{sec:labels}
+Every recorded bout will carry a label that comes from the task card that the participant follows, and never from the sensors. Table~\ref{tab:labels} lists the labels, which fall into three families: genuine movement, benign non-walking activity and fraud. The five fraud labels correspond to the attacks of Table~\ref{tab:attacks}. Non-walking labels are written N1 to N4 to avoid confusion with the baselines B0 to B4.
+
+\begin{table}[htbp]
+\centering
+\caption{Label schema of the data collection plan}
+\label{tab:labels}
+\small
+\begin{tabular}{@{}L{3.2cm}cL{7.6cm}@{}}
+\toprule
+\textbf{Family} & \textbf{Code} & \textbf{Activity}\\\midrule
+\multirow{5}{*}{Genuine movement} & G1 & Walking (slow, normal, fast)\\
+ & G2 & Running or jogging\\
+ & G3 & Stairs up and down\\
+ & G4 & Treadmill walking or running\\
+ & G5 & Stop-and-go walking, for example at crossings or while shopping\\\midrule
+\multirow{4}{*}{Benign non-walking} & N1 & Sitting or standing, with the phone in a pocket or on a desk\\
+ & N2 & Vehicle: bus, car, auto-rickshaw or two-wheeler\\
+ & N3 & Cycling\\
+ & N4 & Household movement, such as chores or carrying objects\\\midrule
+\multirow{5}{*}{Fraud} & F1 & Hand shake, slow\\
+ & F2 & Hand shake, fast\\
+ & F3 & Pendulum or arm swing\\
+ & F4 & Mock GPS while the phone is stationary\\
+ & F5 & Mock GPS combined with a physical fake (F1, F2 or F3)\\\bottomrule
+\end{tabular}
+\end{table}
+
+Each bout will have the columns label family, label type, a binary fraud label that is 1 only for the fraud family, a reward-eligibility label that is 1 only for genuine movement, the attack mode (naive, or mimic) and the speed label. Four rules will govern the labels. The label comes from the task card. The countdown and the still periods will be marked as still and not as the activity. Per-sample and per-window labels will be derived offline from the bout boundaries. If a task is not performed as written, for example if the phone falls or the participant stops early, the session will be discarded and not relabelled.
+
+\subsection{Session Protocol}
+\label{sec:session-protocol}
+Participants will follow task cards that pre-fill all label fields, so that mistakes in labelling are avoided. A session will have a fixed timeline: the participant starts the session, a 10 s countdown lets the participant put the phone in position, the participant stands still for 5 s, performs the bout, stands still for another 5 s, and finally holds a button for 2 s to stop the recording. The planned lengths of the bouts are 5 to 10 minutes for walking or running (with a minimum of 3 minutes), 3 minutes for stairs, 8 to 10 minutes for stop-and-go walking, up to 30 minutes for a vehicle, 5 minutes for sitting or typing and 3 to 5 minutes for each fraud bout. In about one in five genuine walking sessions, a counted bout will be recorded in which the participant walks exactly 100 steps while a partner counts. This will give the error of the step counter of the operating system for each phone and placement.
+
+\subsection{Participants, Devices and Coverage}
+\label{sec:participants}
+The plan is based on 12 volunteers, with a floor of 10, each recording for about two hours over two visits. This is about 100 minutes of genuine and non-walking activity and 20 minutes of fraud per volunteer. The project team will record the remaining time, which includes long passive logs, vehicles, rigs and combinations of mock GPS with physical fakes. Volunteers will use their own phones in addition to reference phones of the team. There will be at least three phone models from at least two brands, and one of them will be a low-cost model.
+
+The following factors will be varied and none of them will be tied to a single label: the subject, the phone model, the placement (front pocket, back pocket, swinging hand, hand while viewing the screen, bag or backpack), the orientation, the speed, the surface (pavement, track or trail, indoor corridor, treadmill, stairs), the satellite environment (open sky, urban canyon, indoor) and the day and time. About 20\% of the volunteer sessions will be paired sessions in which two phones record one walk. Paired sessions share a walk-group identifier and will always fall into the same split.
+
+Five rules prevent the model from learning shortcuts.
+\begin{enumerate}[leftmargin=*]
+\item Every subject records both genuine and fraud data, and so does every phone model.
+\item Genuine walking with the phone in the hand and fraud with the phone in a pocket or bag will both exist, because otherwise the model could learn the placement.
+\item At least one third of the fraud sessions will be recorded in mimic mode.
+\item The same application build and the same sampling settings will be used for every session.
+\item Subject, phone, session and placement identifiers will be metadata and never model features.
+\end{enumerate}
+
+\subsection{Target Data Volume}
+\label{sec:volume}
+Table~\ref{tab:volume} gives the planned volume. With windows of 10 s and a stride of 5 s there are 720 windows per hour, so 55 hours give about 39,600 windows. Because adjacent windows overlap by half, about half of them, or roughly 19,800, are independent.
+
+\begin{table}[htbp]
+\centering
+\caption{Planned data volume by family (target)}
+\label{tab:volume}
+\small
+\begin{tabular}{@{}L{3.4cm}L{7.4cm}r@{}}
+\toprule
+\textbf{Family} & \textbf{Types and hours} & \textbf{Total (h)}\\\midrule
+Genuine movement & G1 20, G2 4, G3 2, G4 3, G5 3 & 32\\
+Benign non-walking & N1 3, N2 3, N3 1.5, N4 1.5 & 9\\
+Fraud & F1 2.5, F2 2.5, F3 2.5, F4 3.0, F5 3.5 & 14\\\midrule
+\textbf{Total} & & \textbf{55}\\\bottomrule
+\end{tabular}
+\end{table}
+
+The size follows from the evaluation needs. Leave-one-subject-out evaluation needs enough people to measure the spread between people, for which 10 is the floor and 12 to 15 the target. Each attack type has 2.5 to 3.5 hours recorded by at least three operators on at least two phones, so that leave-one-attack-type-out evaluation has enough data to test. The 41 hours of genuine and non-walking data come from people who are held out in turn. If a detector then produces no false block in $T$ hours of such data, a Poisson model gives the probability of that outcome as $e^{-\lambda T}$ for a true rate of $\lambda$ blocks per hour. Requiring this probability to be at least 0.05 yields the upper confidence bound
+\begin{equation}
+\lambda_{\mathrm{up}} = \frac{-\ln 0.05}{T} \approx \frac{3}{T},
+\label{eq:ruleofthree}
+\end{equation}
+which is $3/41 \approx 0.073$ false blocks per device-hour. Hours recorded from the same person are correlated, so this bound will be read conservatively, as about 0.1 per device-hour. If recruiting falls short, for example to six volunteers, the protocol will be kept and the confidence intervals will be reported as wider. The evaluation will not be padded with public datasets.
+
+\subsection{Data Integrity and Upload Pipeline}
+\label{sec:pipeline}
+Figure~\ref{fig:datapipeline} shows the proposed path of the data. Each session will be packed into an archive with a SHA-256 manifest, so that tampering or corruption can be detected. The application will request a short-lived upload address from a serverless function behind an API gateway, and it will upload the archive over TLS to a private storage bucket, where the hash is verified on arrival. No cloud credentials will be stored in the application. After every session a quality-control script will check the achieved sampling rate, gaps in the streams, the share of time with a location fix and the change in the step counter. A flagged session will be re-recorded within the week.
+
+\input{figures/fig_datapipeline}
+
+\subsection{Ethics and Privacy}
+\label{sec:ethics}
+Location traces are personal data. Every participant will give informed consent before recording. Participants will be identified only by pseudonymous identifiers. Raw sensor and location data will be kept in the private bucket and will not be stored in a public code repository, and only the code of the project will be public. Any institutional approval that is required will be obtained before collection begins.
+
+\section{On-Chain Behavioural Data Plan}
+\label{sec:chain-data}
+The on-chain features of Table~\ref{tab:onchain-features} need wallet histories that match the sensor sessions. The sensor sessions come from people and phones, whereas the wallet histories will be produced in the Web3 testbed on the Polygon Amoy network. The plan therefore binds each labelled sensor session to a testbed wallet whose claim behaviour is generated by a scripted policy.
+
+\begin{itemize}[leftmargin=*]
+\item A \emph{human-like policy} claims rewards at irregular intervals that follow the activity of the session, with typical wallet age and prior activity.
+\item A \emph{bot-like policy} implements the wallet behaviours W1 to W3 of Table~\ref{tab:attacks}, namely rapid-fire claims, uniform claim intervals and several wallets sharing one device identifier.
+\end{itemize}
+
+The wallet behaviour is therefore simulated and not taken from real users. This is a limitation of the evaluation, and it is stated in Section~\ref{sec:validity}. To limit the bias that comes from the same team writing the policies and the detector, the policies and their parameter ranges will be specified before the detection models are built, and they will not be changed after model results have been seen.
+
+\section{Attack Scenarios}
+\label{sec:eval-attacks}
+The sensor-side attacks F1 to F5 are performed by at least three operators using at least two phones, in the naive mode and in the mimic mode. Rigs for F3 will be built by the team. Because the sensor behaviour and the wallet policy are chosen independently, the evaluation contains four kinds of scenario, shown in Table~\ref{tab:scenarios}. The two off-diagonal scenarios are the blind spots of the single-source baselines, and they are where fusion is expected to matter.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluation scenarios from combining sensor behaviour with wallet policy}
+\label{tab:scenarios}
+\small
+\begin{tabular}{@{}L{3.4cm}L{4.6cm}L{4.6cm}@{}}
+\toprule
+ & \textbf{Human-like wallet policy} & \textbf{Bot-like wallet policy}\\\midrule
+\textbf{Genuine or non-walking sensor behaviour (G, N)} & Honest user. The system should accept. This scenario measures false blocks. & Real walking with scripted claims. Expected to be missed by sensor-only B2.\\
+\textbf{Fraud sensor behaviour (F1 to F5)} & Physical fake with a normal claim rhythm. Expected to be missed by on-chain-only B3. & Fraud on both sides. Expected to be caught by both single-source baselines.\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Baseline Approaches}
+\label{sec:baselines}
+Five approaches will be compared, as Table~\ref{tab:baselines} shows. The baselines B0 to B3 follow the progression from the current practice of reward platforms to the single-source detectors of the literature. B4 is the proposed fusion model of Chapter~\ref{ch:fraud}. The decision rule and the operating point of every approach will be selected on validation subjects by the same procedure, so that no approach has an advantage in tuning.
+
+\begin{table}[htbp]
+\centering
+\caption{Baselines and the proposed approach}
+\label{tab:baselines}
+\small
+\begin{tabular}{@{}cL{3.4cm}L{8.0cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Approach} & \textbf{Description}\\\midrule
+B0 & Operating-system step counter & Pays for whatever steps the phone counts, as a platform without verification does; gives the reference level for detection\\
+B1 & GPS rules & Rule-based checks of the mock-location flag, of speed against cadence and of satellite consistency; no learning\\
+B2 & Sensor-only machine learning & Models of the family used by Lee~\cite{lee2025realsteps} on the sensor features; no wallet information\\
+B3 & On-chain only & Models on the wallet features of Table~\ref{tab:onchain-features}; no sensor information\\
+B4 & Fusion model (proposed approach) & Feature-level fusion of both sources, Equation~\ref{eq:fusion}; the decision-level variant of Equation~\ref{eq:latefusion} is evaluated as an ablation\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fusion Approach}
+\label{sec:eval-fusion}
+The fusion approach is specified in Section~\ref{sec:fusion}. For the evaluation, the same training rules apply to every learned model. Class weights will be used to handle the rarity of fraud, and no resampling will be applied before the data is split. One shared feature function will be used offline and in serving, with a unit test of their agreement. Results will be reported at the natural fraud prevalence that is assumed for a deployed platform, between 1\% and 5\%, and not on a balanced set.
+
+\section{Evaluation Metrics}
+\label{sec:metrics}
+Table~\ref{tab:metrics} lists the metrics. The headline metric is false blocks per device-hour.
+
+\paragraph{Definition of a false block.}
+A \emph{false block} occurs when the sustained-evidence rule produces a FLAG decision on a session that belongs to the genuine movement (G1--G5) or benign non-walking (N1--N4) families. Only FLAG decisions are counted as false blocks; a HOLD decision on a genuine session temporarily defers the reward but does not constitute a confirmed block. The rate is
+
+\begin{equation}
+\mathrm{FB}_h = \frac{N_{\mathrm{FB}}}{T_{\mathrm{dev}}},
+\label{eq:fbh}
+\end{equation}
+where $N_{\mathrm{FB}}$ is the number of FLAG outcomes on genuine and non-walking sessions of held-out subjects, and $T_{\mathrm{dev}}$ is the total duration of those sessions in device-hours.
+
+\paragraph{Treatment of HOLD decisions.}
+A HOLD on a genuine session means the system has insufficient evidence to decide. The reward is deferred until further windows are observed; it is \emph{not} withheld permanently. HOLD outcomes on genuine sessions are therefore reported separately as the false-hold rate $\mathrm{FH}_h$ (false holds per device-hour) rather than being added to $N_{\mathrm{FB}}$. This distinction matters because a system that always HOLDs would achieve a perfect false-block rate while never paying any reward.
+
+Together with $\mathrm{FB}_h$, the detection rate of each attack type $a$ is
+\begin{equation}
+\mathrm{DR}_a = \frac{\text{bouts of type } a \text{ that end in a FLAG decision}}{\text{bouts of type } a},
+\label{eq:dr}
+\end{equation}
+measured at the same operating point. A low value of $\mathrm{FB}_h$ is meaningful only together with a high detection rate, which is why both are reported. Overall accuracy is not a headline metric, because with rare fraud it can be high while the false-block rate is unacceptable. For comparison with the literature, precision, recall, F1 and the false-positive rate of single windows are also reported. The precision at an assumed prevalence $\pi$ of fraud is calculated from the true-positive rate $\mathrm{TPR}$ and the false-positive rate $\mathrm{FPR}$ by
+\begin{equation}
+\mathrm{Precision}(\pi) = \frac{\pi\,\mathrm{TPR}}{\pi\,\mathrm{TPR} + (1-\pi)\,\mathrm{FPR}} ,
+\label{eq:precision}
+\end{equation}
+so that the effect of rare fraud is visible without resampling the test data.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluation metrics and their roles}
+\label{tab:metrics}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}L{3.3cm}L{3.3cm}L{6.4cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{Role} & \textbf{Definition and reason}\\\midrule
+False blocks per device-hour, $\mathrm{FB}_h$ (Eq.~\ref{eq:fbh}) & Headline & FLAG decisions on genuine or non-walking sessions divided by device-hours; reported with a 95\,\% upper bound and a subject-level bootstrap interval\\
+False holds per device-hour, $\mathrm{FH}_h$ & Supporting & HOLD decisions on genuine or non-walking sessions; reported separately so HOLD is not confused with FLAG\\
+Detection rate per attack type, $\mathrm{DR}_a$ (Eq.~\ref{eq:dr}) & Co-primary & Fraction of bouts of attack type $a$ that end in a FLAG decision; reported for seen and unseen types\\
+Precision, recall, F1, window false-positive rate & Secondary & Comparable with the reviewed literature; precision at natural prevalence (Eq.~\ref{eq:precision})\\
+Precision--recall AUC & Secondary & Threshold-free ranking quality when fraud is rare\\
+Time to detection & Secondary & Seconds from attack start to FLAG; shows the cost of the sustained-evidence rule\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Dataset Splitting Strategy}
+\label{sec:splits}
+Three split schemes will be used, which Table~\ref{tab:splits} describes. In every scheme, the data of the held-out fold is used once, for the final measurement. Within the training people, a validation subset of people is kept apart for choosing the model, the threshold $\tau$ and the persistence parameters $k$ and $m$. Windows from the same session or the same paired walk never appear on both sides of a split, because adjacent windows overlap and a random split by window would leak information. Figure~\ref{fig:evaldesign} summarises the evaluation design.
+
+\begin{table}[htbp]
+\centering
+\caption{Split schemes and what each tests}
+\label{tab:splits}
+\small
+\begin{tabular}{@{}L{3.3cm}L{4.2cm}L{5.5cm}@{}}
+\toprule
+\textbf{Scheme} & \textbf{Held-out fold} & \textbf{Question answered}\\\midrule
+Leave-one-subject-out (LOSO) & All sessions of one person & Does the detector work on a person it has never seen?\\
+Leave-one-device-out (LODO) & All sessions recorded on one phone model & Does it survive differences between sensors and phones?\\
+Leave-one-attack-type-out (LOAO) & All bouts of one attack type, F1 to F5 & Does it detect an attack that it was not trained on?\\\bottomrule
+\end{tabular}
+\end{table}
+
+\input{figures/fig_evaldesign}
+
+\section{Leakage Controls and Statistical Analysis}
+\label{sec:leakage}
+Several checks will be run to detect shortcut learning before any claim is made.
+
+\begin{itemize}[leftmargin=*]
+\item A shuffled-label test, in which the performance of the model is expected to fall to chance.
+\item A predictability test, in which the subject or the phone model is predicted from the features. High predictability would show that the features carry identity information.
+\item A unit test of the agreement between offline and serving feature computation.
+\item No resampling before splitting, and a single use of each held-out fold.
+\item Freezing of the dataset with a hash manifest before modelling begins.
+\end{itemize}
+
+For the statistical analysis, intervals for $\mathrm{FB}_h$ and $\mathrm{DR}_a$ will be obtained by bootstrapping over subjects, so that the sample unit is the person and not the window. The comparison of B4 with B2 and B3 will use the paired differences over held-out subjects at matched operating points: the $\mathrm{FB}_h$ of the approaches at the same detection rate, and the detection rate at the same $\mathrm{FB}_h$ budget. The conclusion will be based on the size of the difference and its interval, and not on a significance test alone. With about 12 subjects the results will be reported as indicative evidence with wide intervals.
+
+\section{Threats to Validity}
+\label{sec:validity}
+The following limitations of the plan are stated in advance.
+
+\begin{itemize}[leftmargin=*]
+\item The number of subjects is small and the participants are likely to be mainly students, so results may not generalise to the wider population.
+\item Phone diversity is limited to a few models.
+\item The wallet behaviour is simulated, so the evaluation of the on-chain half measures the detection of the scripted policies and not of real farmers.
+\item The attackers are the team members, who know the system. The mimic mode approximates a more adaptive attacker only partly.
+\item The testbed runs on a test network, where economic incentives are absent. Real incentives could change attacker behaviour.
+\end{itemize}

@@ -1,0 +1,118 @@
+\chapter{Dual-Token Economic Model}
+\label{ch:tokens}
+
+\section{Design Objectives}
+\label{sec:tok-objectives}
+The economic model is designed to avoid the failures that the literature and the history of earlier platforms attribute to reward economies. Yu et al.\ identify recurring problems in the tokenomics of P2E projects, among them irregular token issuance and treasury mismanagement~\cite{yu2022sok}. Kim et al.\ propose an automated-market-maker mechanism to manage NFT inflation in P2E applications, showing algebraically that burning NFTs reduces circulating supply and can stabilise token value~\cite{kim2025nft}. Direr et al.\ take a data-driven approach to designing tokenomics for a blockchain game, emphasising the need for calibrated reward and sink parameters before deployment~\cite{direr2022tokenomics}. The collapse of StepN, in which token issuance outpaced demand, is the motivating case. The model therefore pursues the following objectives.
+
+\begin{enumerate}[leftmargin=*]
+\item Issue reward tokens only against verified activity, so that fabricated activity cannot create supply.
+\item Give the reward token several uses that remove it from circulation, so that new issuance has a counterweight.
+\item Keep governance power in a token whose supply is fixed and cannot be inflated by rewards.
+\item Collect platform revenue in a treasury that is independent of new issuance and visible to everyone.
+\item Place changes of economic parameters under community control, with limits enforced by the contracts.
+\end{enumerate}
+
+The model uses two tokens with different properties, which Table~\ref{tab:tokens} compares. Figure~\ref{fig:tokenflow} shows how value flows between the participants, the sinks and the treasury.
+
+\input{figures/fig_tokenflow}
+
+\begin{table}[htbp]
+\centering
+\caption{Governance token versus utility token}
+\label{tab:tokens}
+\small
+\begin{tabular}{@{}L{2.8cm}L{5.1cm}L{5.1cm}@{}}
+\toprule
+\textbf{Property} & \textbf{Governance token (KGT)} & \textbf{Utility token (KUT)}\\\midrule
+Supply & Fixed, created once at deployment & Inflationary; created only against verified activity\\
+Created by & Deployment of the contract & RewardManager after a valid attestation\\
+Main uses & DAO voting; staking in the staking pool & Higher-stake games; cosmetic NFTs; voucher redemption\\
+Removed from circulation by & Not applicable (fixed supply) & Burning in sinks and retention by the Treasury\\
+Role in the economy & Scarce asset; control of the platform & Spendable reward currency\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Governance Token}
+\label{sec:kgt}
+The Kinesis Governance Token (KGT) is an ERC-20 token~\cite{erc20} with a supply that is created once and cannot be increased afterwards. It has two uses. Holders vote on proposals in the DAO, and holders stake it in the staking pool. KGT is never paid as an activity reward, so the amount of activity on the platform has no effect on its supply. The voting power of an address is taken from snapshots of past balances, which prevents a holder from voting twice by moving tokens between addresses during a vote~\cite{openzeppelin2024gov}. The initial distribution of KGT among the treasury, the team and the community is a decision that will be published before deployment and is not fixed in this report.
+
+\section{Utility Token}
+\label{sec:kut}
+The Kinesis Utility Token (KUT) is an ERC-20 token that circulates among users. Its supply is not fixed. New KUT can be created only by the RewardManager contract, and only when the contract receives a valid attestation that the fraud engine accepted a claim (Section~\ref{sec:layer2}). KUT is spent in three ways: as the stake in higher-stake games, as the price of cosmetic NFTs, and in exchange for vouchers. These three uses are the token sinks.
+
+\section{Token Issuance}
+\label{sec:issuance}
+KUT enters circulation only through verified move-to-earn claims. Game winnings do not create new KUT, because they are paid from the stakes of the players of the same round, less the platform fee. Staking rewards do not create new KUT either, because they are paid from a reward pool that is funded by fees (Section~\ref{sec:staking}). This restriction is deliberate, because any rule that creates tokens without verified activity would reintroduce the weakness that the design is meant to remove.
+
+The reward for a verified claim window $w$ of a user $u$ is defined by
+\begin{equation}
+R_w = \beta \cdot A_w \cdot \theta_u ,
+\label{eq:reward}
+\end{equation}
+where $\beta$ is the reward rate per unit of verified activity, set by governance; $A_w$ is the measure of verified activity in the window, for example verified steps; and $\theta_u \in [0,1]$ is the throttling factor of the user, determined by the fraud engine (Section~\ref{sec:throttling}). A flagged user has $\theta_u < 1$, so the reward is reduced or withheld. In addition, the RewardManager enforces an emission cap per epoch,
+\begin{equation}
+\sum_{w \in \text{epoch}} R_w \le E_{\max} ,
+\label{eq:cap}
+\end{equation}
+where $E_{\max}$ is a parameter that governance can change within hard limits written in the contract. The cap bounds the damage if the verifier key is compromised or the fraud engine fails.
+
+\section{Token Sinks}
+\label{sec:sinks}
+Three sinks remove KUT from circulation.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Higher-stake games.} Players stake KUT on the outcome of skill-based games. The platform collects a small fee, the rake, from each pool and sends it to the Treasury. Higher stakes are available only for KUT, which gives players a reason to spend what they earn.
+\item \textbf{Cosmetic NFTs.} Players buy cosmetic items in KUT. A part of each price is burned, and the remainder goes to the Treasury. Resale royalties also go to the Treasury (Section~\ref{sec:revenue}).
+\item \textbf{Voucher redemption.} A user can redeem KUT for a voucher. The VoucherRedemption contract burns the tokens and emits an event, and a voucher partner delivers the voucher off-chain.
+\end{itemize}
+
+The share of each payment that is burned and the share that is retained by the Treasury are parameters under governance control. Tokens kept by the Treasury are out of circulation until the DAO approves spending them.
+
+\section{Staking}
+\label{sec:staking}
+Holders can stake KGT in the staking pool and receive a yield. The yield is distributed from a reward pool that the Treasury funds with a share of the collected fees. It is not created by minting. The staking yield is therefore limited by the revenue of the platform, which prevents staking from becoming a second source of unbounded issuance. This fee-funded yield model is consistent with the economic sustainability principles identified for DePIN reward systems~\cite{alshater2026depin}.
+
+In addition to the yield distribution mechanism, the staking pool is planned to generate platform revenue through a rake, in the same manner as game pools (Section~\ref{sec:sinks}). The exact mechanism of this staking-pool rake—whether it is applied on deposits, withdrawals, or through another method, and at what rate—is an open economic design parameter that will be specified before implementation. Parameters such as the lock-up period and the share of fees assigned to the reward pool are set by governance.
+
+\section{Treasury}
+\label{sec:treasury}
+The Treasury is a contract that receives the platform's revenue and holds it in public view. It receives the game and pool fees, the royalties on NFT resales and the payments of sponsors. It pays for the Paymaster deposit that sponsors gas, for the staking reward pool and for operating costs. Spending is controlled by the Governor and Timelock contracts, so that every outflow follows a proposal that was voted on and delayed before execution. Every inflow and outflow is an on-chain event, so anyone can see how the platform earns and spends. This addresses the revenue-opacity problem identified in Chapter~\ref{ch:problem}.
+
+\section{Developer Revenue Model}
+\label{sec:revenue}
+The platform earns from three sources, summarised in Table~\ref{tab:revenue}. All three are paid into the Treasury and are visible on-chain.
+
+\begin{table}[htbp]
+\centering
+\caption{Treasury revenue streams}
+\label{tab:revenue}
+\small
+\begin{tabular}{@{}L{3.2cm}L{5.4cm}L{4.4cm}@{}}
+\toprule
+\textbf{Revenue stream} & \textbf{Mechanism} & \textbf{Note}\\\midrule
+Rake on games and staking pools & A small percentage of each game pool goes to the Treasury on settlement; the staking pool will similarly generate revenue through a rake whose mechanism (deposit, withdrawal, or other) and rate are open design parameters & Game-pool percentage set by governance within contract limits; staking-pool rake to be specified before implementation\\
+NFT royalties & ERC-2981 signals a royalty on each resale of a cosmetic NFT, to be paid to the Treasury~\cite{erc2981} & The standard makes royalty payment voluntary for marketplaces, so the income depends on marketplaces that honour it\\
+Brand and sponsor partnerships & Sponsors pay the Treasury to fund reward pools and vouchers & Payment token and terms to be decided before deployment\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Governance Process}
+\label{sec:governance}
+Changes to the economy are made through the DAO. A holder with enough voting power submits a proposal. KGT holders vote during a voting period, and a successful proposal waits in a timelock before it can be executed. The timelock gives users time to react to a decision that they dislike. The DAO can change the reward rate $\beta$, the emission cap $E_{\max}$, the fee percentages, the whitelist of the Paymaster, the addition of games and Treasury spending. Hard limits in the contracts bound the values that the DAO can set, so a successful vote cannot, for example, set an unlimited emission cap. The quorum and the length of the voting period are parameters that will be fixed before deployment. Fan et al.\ analyse the efficiency of different DAO voting mechanisms and find that the choice of mechanism significantly affects participation rates and proposal throughput~\cite{fan2024dao}. Meneguzzo et al.\ propose a framework of key performance indicators for evaluating DAO sustainability through on-chain governance metrics~\cite{meneguzzo2026dao,meneguzzo2026kpi}.
+
+\section{Economic Sustainability Considerations}
+\label{sec:sustainability}
+The circulating supply $C$ of KUT changes over time according to
+\begin{equation}
+C(t+1) = C(t) + M(t) - B(t) - T(t) + D(t) ,
+\label{eq:supply}
+\end{equation}
+where $M(t)$ is the amount minted against verified claims, $B(t)$ the amount burned, $T(t)$ the amount absorbed by the Treasury and $D(t)$ the amount released by the Treasury through approved spending. The sink ratio
+\begin{equation}
+\rho(t) = \frac{B(t) + T(t) - D(t)}{M(t)}
+\label{eq:sinkratio}
+\end{equation}
+measures how much of the newly issued supply the sinks take back. The design target is a sink ratio close to one when averaged over a long horizon, so that circulating supply does not grow without limit while there is still an incentive to earn. Which target value and which values of $\beta$, $E_{\max}$ and the fee shares achieve it cannot be determined at the design stage. They depend on the behaviour of users, and they will be examined by simulation in the next phase.
+
+Three further limits should be stated. First, the model controls supply and fees but it cannot guarantee demand for the token, which depends on the appeal of the games and on the value of the vouchers. Second, a fixed supply of KGT concentrates governance power in its initial holders, so the initial distribution matters. Third, the design is meant for a test network, and the token has no monetary value there. These limits are carried into Chapter~\ref{ch:conclusion}.

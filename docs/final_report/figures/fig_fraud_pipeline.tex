@@ -1,0 +1,62 @@
+% Figure 8.1: Fraud-detection pipeline.
+% Corrected: Fusion Model label changed from "baseline B4" to "Proposed Approach (B4)".
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % --- inputs ---
+  \node[plain, minimum width=3.4cm, align=center] (sw) at (3.4,0)
+    {\scriptsize Sensor window\\accelerometer, gyroscope, GPS, steps};
+  \node[plain, minimum width=3.4cm, align=center] (wh) at (10.4,0)
+    {\scriptsize Wallet history\\claims, staking, game entries};
+  % --- feature extraction ---
+  \node[box, minimum width=3.2cm] (sf) at (3.4,-1.8)
+    {\scriptsize Sensor feature extraction};
+  \node[box, minimum width=3.2cm] (wf) at (10.4,-1.8)
+    {\scriptsize Wallet feature extraction};
+  % --- single-source models ---
+  \node[dark, minimum width=3.2cm, align=center] (ss) at (3.4,-3.8)
+    {\scriptsize Sensor plausibility model\\score $p_s$ \textbf{(Baseline B2)}};
+  \node[dark, minimum width=3.2cm, align=center] (ws) at (10.4,-3.8)
+    {\scriptsize Wallet behaviour model\\score $p_c$ \textbf{(Baseline B3)}};
+  % --- fusion model (CORRECTED label) ---
+  \node[teal, minimum width=5.0cm, minimum height=1.3cm, align=center] (fu) at (6.9,-6.0)
+    {\footnotesize\textbf{Fusion Model}\\[-2pt]
+     \scriptsize likelihood $p_w$ --- \textbf{Proposed Approach (B4)}};
+  % --- arrows down to fusion ---
+  \draw[arr] (sw.south)  -- (sf.north);
+  \draw[arr] (wh.south)  -- (wf.north);
+  \draw[arr] (sf.south)  -- (ss.north);
+  \draw[arr] (wf.south)  -- (ws.north);
+  \draw[arr] (ss.south)  -- (5.0,-5.4);
+  \draw[arr] (ws.south)  -- (8.8,-5.4);
+  % feature-level fusion dashed side routes
+  \draw[darr] (sf.west)  -- (0.2,-1.8) -- (0.2,-6.0) -- (fu.west);
+  \draw[darr] (wf.east)  -- (13.6,-1.8) -- (13.6,-6.0) -- (fu.east);
+  \node[lbl, rotate=90, fill=white, inner sep=1pt] at (0.2,-3.9)
+    {\tiny features (feature-level fusion)};
+  \node[lbl, rotate=90, fill=white, inner sep=1pt] at (13.6,-3.9)
+    {\tiny features (feature-level fusion)};
+  % --- sustained-evidence rule ---
+  \node[box, minimum width=7.0cm, minimum height=1.0cm, align=center] (rule) at (6.9,-7.9)
+    {\scriptsize Sustained-evidence rule: $k$ of the last $m$ windows with $p_w \ge \tau$};
+  \draw[arr] (fu.south) -- (rule.north);
+  % --- outcome boxes ---
+  \node[plain, minimum width=3.8cm, minimum height=1.6cm, draw=kTeal, align=center]
+    (ac) at (2.0,-10.4)
+    {\scriptsize\textbf{ACCEPT}\\attestation signed;\\reward minted};
+  \node[plain, minimum width=3.8cm, minimum height=1.6cm, align=center]
+    (ho) at (6.9,-10.4)
+    {\scriptsize\textbf{HOLD}\\reward deferred;\\more evidence collected};
+  \node[warn, minimum width=3.8cm, minimum height=1.6cm, align=center]
+    (fl) at (11.8,-10.4)
+    {\scriptsize\textbf{FLAG}\\reward withheld; throttle\\reduced; user notified};
+  \draw[arr] (5.0,-8.4) -- (2.0,-9.6);
+  \draw[arr] (rule.south) -- (ho.north);
+  \draw[arr] (8.8,-8.4) -- (11.8,-9.6);
+  % audit note
+  \node[lbl, text width=10cm, align=center] at (6.9,-11.9)
+    {every outcome writes an audit record to the Fabric ledger};
+\end{tikzpicture}
+\caption{Fraud-detection pipeline for one claim window}
+\label{fig:fraud-pipeline}
+\end{figure}

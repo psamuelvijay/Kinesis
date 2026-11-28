@@ -1,0 +1,188 @@
+\chapter{System Design and Architecture}
+\label{ch:design}
+
+\section{Design Requirements}
+\label{sec:requirements}
+The design starts from the objectives in Section~\ref{sec:objectives} and the challenges in Section~\ref{sec:challenges}. Table~\ref{tab:requirements} lists the functional and non-functional requirements that the architecture is designed to satisfy.
+
+\begin{table}[htbp]
+\centering
+\caption{Design requirements of Kinesis}
+\label{tab:requirements}
+\small
+\begin{tabular}{@{}cL{12.2cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement}\\\midrule
+FR1 & Users shall be able to log in with an existing wallet (MetaMask or WalletConnect), and new users without a wallet shall receive a smart-contract wallet silently\\
+FR2 & Users shall be able to play skill-based stake-to-play games whose random outcomes are provably fair\\
+FR3 & Users shall be able to stake tokens in a staking pool\\
+FR4 & The mobile application shall capture accelerometer, gyroscope and GPS data during a walk using built-in sensors only\\
+FR5 & Every reward claim shall be verified before any reward is paid\\
+FR6 & The system shall issue a utility token only for verified activity and shall provide token sinks\\
+FR7 & Every verification decision shall be recorded in a tamper-evident audit ledger\\
+FR8 & Users shall see balances, game results and fraud alerts on a live dashboard, shall be able to vote on governance proposals and shall be able to redeem tokens for vouchers\\
+NFR1 & False blocks of genuine users shall be kept low; the target is evaluated in Chapter~\ref{ch:eval}\\
+NFR2 & Revenue and treasury movements shall be publicly inspectable\\
+NFR3 & A new user shall not need to hold the native token of the network\\
+NFR4 & Raw sensor and location data shall not be written to any ledger\\
+NFR5 & Each layer shall be replaceable without redesigning the others\\
+NFR6 & The backend, the ledger nodes and the inference service shall be deployable as containers\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Overall Four-Layer Architecture}
+\label{sec:four-layer}
+Kinesis is organised into four layers, shown in Figure~\ref{fig:architecture}. Two principles guide the layering. The first is \emph{verify before paying}: a claim from the user layer reaches the reward contracts only after it has passed through the verification layer. The second is \emph{value on the public chain, reasoning on the private ledger}: token transfers take place on a public test network where they are visible and permissionless, while the reasoning behind each fraud decision is kept on a permissioned ledger where rich metadata can be stored without gas cost and without public exposure.
+
+\input{figures/fig_architecture}
+
+Table~\ref{tab:layers} summarises the responsibility of each layer. The following sections describe each layer in turn.
+
+\begin{table}[htbp]
+\centering
+\caption{Responsibilities of the four layers}
+\label{tab:layers}
+\small
+\begin{tabular}{@{}L{2.6cm}L{10.6cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Responsibility}\\\midrule
+1. User & Wallet login, games, staking pool and capture of phone-sensor data\\
+2. Verification & Authentication, orchestration, wallet-behaviour and sensor-plausibility analysis, fusion and the accept, hold or flag decision\\
+3. Blockchain & Token, game, staking and treasury logic on the public test network; tamper-evident audit records on the permissioned ledger\\
+4. Output & Dashboard, DAO governance, voucher redemption and the throttling feedback to the mobile app\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Layer 1: User Layer}
+\label{sec:layer1}
+The user layer has two applications.
+
+The \textbf{web dApp} lets a user log in with a wallet through MetaMask or WalletConnect and without a password. It hosts the stake-to-play games, which are skill-based games such as trivia, puzzle and prediction games in which the player stakes tokens on the outcome, and it hosts the staking pool.
+
+The \textbf{mobile application} captures movement while the user walks. It reads the accelerometer, the gyroscope and the location receiver of the phone, together with the step counter and detector provided by the operating system, and it uses no external hardware. The application sends short windows of sensor data to the backend and shows the result of each claim.
+
+\emph{Onboarding paths.} A user who already owns a wallet logs in with it. A user who has no wallet logs in with a familiar method, and a smart-contract wallet is created for that user silently through ERC-4337 account abstraction (Section~\ref{sec:erc4337}). The platform sponsors the transaction fees of a limited set of onboarding actions, so the new user does not need to hold the native token. Both paths lead to the same on-chain account interface, and the rest of the system treats them in the same way.
+
+\section{Layer 2: Verification Layer}
+\label{sec:layer2}
+The verification layer contains the Flask backend and the AI Fraud Detection Engine.
+
+The \textbf{Flask backend} authenticates requests, receives sensor windows from the mobile application, forwards the evidence to the AI Fraud Detection Engine, and acts on its decision. When the decision is to accept a claim, the backend signs an attestation that states the wallet, the claim window, the reward amount, a nonce and an expiry time. The reward contract accepts only a valid attestation, and it rejects a repeated nonce, so a claim cannot be paid twice. The backend also writes the audit record to the permissioned ledger.
+
+The \textbf{AI Fraud Detection Engine} contains two analyses and a fusion step. The \emph{on-chain wallet-behaviour analysis} examines the history of the claiming wallet, for example the timing of claims and the age of the wallet. The \emph{off-chain sensor-plausibility check} examines whether the accelerometer, gyroscope, step and location data are consistent with real walking. The \emph{Fusion Model} combines both into one decision, and it is the research contribution of the project. Chapter~\ref{ch:fraud} describes the engine in detail.
+
+In the proposed testbed the attestation is signed by a single verifier key held by the backend. This makes the backend a trusted component for reward issuance. The audit ledger makes its decisions inspectable after the fact, but it does not remove the need to trust the key. Multi-party signing is noted as a possible hardening in Section~\ref{sec:limitations}.
+
+\section{Layer 3: Blockchain Layer}
+\label{sec:layer3}
+
+\subsection{Smart-Contract Suite on Polygon Amoy}
+\label{sec:contracts}
+The public part of the blockchain layer is a set of Solidity smart contracts that will be deployed on the Polygon Amoy test network. Table~\ref{tab:contracts} lists the contracts and their responsibilities, and Figure~\ref{fig:contracts} groups them by function. The ERC-4337 EntryPoint contract and the Chainlink VRF coordinator are existing contracts that Kinesis uses without modification.
+
+\input{figures/fig_contracts}
+
+\begin{table}[htbp]
+\centering
+\caption{Smart-contract suite and responsibilities}
+\label{tab:contracts}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}L{3.4cm}L{9.8cm}@{}}
+\toprule
+\textbf{Contract} & \textbf{Responsibility}\\\midrule
+GovernanceToken (KGT) & ERC-20 token with a fixed supply created once; tracks voting power for the DAO and is the token staked in the staking pool\\
+UtilityToken (KUT) & ERC-20 token whose minting is restricted to the RewardManager and which can be burned by the sinks\\
+RewardManager & Verifies the signed attestation of the backend, enforces nonce uniqueness and an emission cap per epoch, and mints KUT\\
+GameManager & Runs stake-to-play rounds, requests randomness from Chainlink VRF, settles payouts and sends the platform fee to the Treasury\\
+StakingPool & Accepts KGT stakes and distributes rewards from a fee-funded reward pool\\
+Treasury & Receives game and pool fees, NFT royalties and sponsorship payments; funds the Paymaster deposit and the staking reward pool under governance control\\
+KinesisPaymaster & ERC-4337 Paymaster that sponsors gas only for whitelisted operations, up to a daily limit per wallet and a deposit budget\\
+AccountFactory & Creates smart-contract wallets for new users\\
+Governor and Timelock & DAO governance in which KGT holders vote on reward rates and game changes; a timelock delays execution\\
+CosmeticNFT & ERC-721 cosmetic items sold in KUT; pays an ERC-2981 royalty on resale to the Treasury\\
+VoucherRedemption & Burns KUT and emits a redemption event for off-chain voucher fulfilment\\\bottomrule
+\end{tabular}
+\end{table}
+
+The suite is based on the standard token and governance contracts of the OpenZeppelin library~\cite{openzeppelin2024gov}. The two tokens follow the ERC-20 token standard~\cite{erc20}, cosmetic items follow ERC-721~\cite{erc721}, and resale royalties are signalled using ERC-2981~\cite{erc2981}.
+
+\subsection{Hyperledger Fabric Audit Ledger}
+\label{sec:fabric}
+The audit ledger is a Hyperledger Fabric network~\cite{androulaki2018fabric}. Figure~\ref{fig:fabric} shows the proposed topology. It has one channel, which is Fabric's mechanism for keeping a ledger private to a set of member organisations, and three member organisations: the platform operator, the verification service and an independent auditor. Each organisation runs a peer, and identities are managed through each organisation's Membership Service Provider (MSP). An ordering service based on the Raft consensus protocol~\cite{ongaro2014raft} sequences transactions into blocks.
+
+\input{figures/fig_fabric}
+
+A chaincode (Fabric's term for a smart contract) stores the audit records. A record is committed only if peers from at least two of the three organisations endorse it, so no single organisation can write or change an entry alone. Each record contains a record identifier, a pseudonymous wallet reference, the claim window identifier, a timestamp, the decision, the fused score, the version of the model and its thresholds, a short evidence summary and a cryptographic hash of the feature vector. Raw sensor samples and raw location traces are not written to the ledger, which satisfies requirement NFR4. The hash allows the evidence to be proven later if it is disclosed to an auditor.
+
+The independence of the three organisations is the intended production arrangement. In the proposed testbed all three will be simulated by peers run by the project team. The testbed will therefore demonstrate the mechanism, but the claim that no single party can alter the ledger holds only when the organisations are operated independently.
+
+\subsection{Dual-Ledger Rationale}
+\label{sec:dual-ledger}
+A public chain and a permissioned ledger answer different needs, as Table~\ref{tab:public-private} in Chapter~\ref{ch:tech} sets out. Writing detailed audit metadata to a public chain would cost gas for every byte and would make the reasoning behind each fraud decision visible to attackers. The permissioned ledger avoids both problems, and its channel and endorsement policy keep the records tamper-evident. Honar Pajooh et al.\ have shown that a Fabric network can provide authentication and data traceability on resource-constrained devices with measured throughput and latency~\cite{pajooh2021fabric}. Kinesis applies the same platform to a different object, namely the decisions of a reward-verification engine.
+
+Both ledgers operate in parallel. Every accepted claim causes a reward transaction on the public chain and an audit record on the permissioned ledger, and every held or flagged claim causes an audit record only.
+
+\section{Layer 4: Output Layer}
+\label{sec:layer4}
+The output layer presents the state of the system and closes the control loop.
+
+\begin{itemize}[leftmargin=*]
+\item The \textbf{live dashboard} shows balances, game results and fraud alerts. Balances and results are read from the events emitted by the smart contracts, and fraud alerts are read from the audit ledger.
+\item \textbf{DAO governance} lets KGT holders vote on proposals such as changes of reward rates and the addition of new games. This is intended to prevent unilateral changes by the operator.
+\item \textbf{Voucher redemption} lets users spend KUT on vouchers. The redemption contract burns the tokens and emits an event. The voucher is delivered off-chain by a voucher partner, which the testbed will simulate.
+\item The \textbf{throttling feedback} informs the mobile application when the fraud engine has flagged the user, so that rewards are reduced or withheld (Section~\ref{sec:throttling}).
+\end{itemize}
+
+\section{Component Interactions and Data Flow}
+\label{sec:dataflow}
+Figure~\ref{fig:dataflow} shows the data that moves between the components, and Table~\ref{tab:interfaces} lists the interfaces. The sensor data travels only from the phone to the backend and the inference service. Only the decision, the score and a hash of the evidence reach either ledger.
+
+\input{figures/fig_dataflow}
+
+\begin{table}[htbp]
+\centering
+\caption{Interfaces between components and the data exchanged}
+\label{tab:interfaces}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}cL{3.6cm}L{8.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{From to} & \textbf{Data exchanged}\\\midrule
+I1 & Mobile app to Flask backend & Windows of accelerometer, gyroscope and GPS samples, step counter and detector values, mock-location flag, install identifier and claim identifier, sent over TLS\\
+I2 & Web dApp to Flask backend & Sign-in message signed by the wallet; requests for dashboard data\\
+I3 & Web dApp to smart contracts & Wallet transactions or ERC-4337 UserOperations for games, staking, redemption and voting\\
+I4 & Flask backend to AI engine & Feature windows and the wallet address\\
+I5 & Chain data to AI engine & Event history of the claiming wallet, read through a node or an indexer\\
+I6 & Flask backend to RewardManager & Signed attestation of an accepted claim\\
+I7 & Flask backend to Fabric ledger & Audit record of the decision\\
+I8 & Contracts to dashboard & Events for balances, game results and treasury movements\\
+I9 & Fabric ledger to dashboard & Fraud alerts (read only)\\
+I10 & Flask backend to mobile app & Claim result and throttling state\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Security Considerations}
+\label{sec:security}
+Table~\ref{tab:threats} lists the main threats to the proposed system and the design measure that addresses each. These are design-stage mitigations. None has been tested.
+
+\begin{table}[htbp]
+\centering
+\caption{Threats and design mitigations}
+\label{tab:threats}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}L{3.6cm}L{3.2cm}L{6.2cm}@{}}
+\toprule
+\textbf{Threat} & \textbf{Affected component} & \textbf{Design mitigation}\\\midrule
+Fabricated or replayed claim & Reward issuance & Verification before payment; attestation nonce, expiry and per-epoch emission cap\\
+Spoofed sensors or location & Verification layer & Fusion of sensor plausibility with wallet behaviour\\
+Many wallets operated by one person & Rewards and Paymaster & Multi-account fingerprint feature; whitelisted sponsored operations and daily limit per wallet\\
+Drain of the gas sponsor & Paymaster & Operation whitelist, daily limit, finite deposit funded by the Treasury\\
+Manipulated game randomness & GameManager & Chainlink VRF with on-chain proof verification\\
+Altered fraud decisions & Audit ledger & Endorsement by two of three organisations; hash of the evidence\\
+Compromise of the verifier key & RewardManager & Emission cap limits damage; key rotation; audit records allow detection\\
+Disclosure of location data & Both ledgers & Raw samples never written to a ledger; pseudonymous identifiers\\
+Capture of governance & DAO & Fixed KGT supply, voting-power snapshots and a timelock before execution\\\bottomrule
+\end{tabular}
+\end{table}

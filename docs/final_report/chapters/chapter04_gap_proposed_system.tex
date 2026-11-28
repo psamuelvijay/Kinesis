@@ -1,0 +1,82 @@
+\chapter{Research Gap and Proposed System}
+\label{ch:gap}
+
+\section{Identified Research Gap}
+\label{sec:gap}
+The reviewed works treat the problems of reward platforms in isolation. Chaitanya Anil et al.\ score fraud from on-chain transaction metadata~\cite{anil2026blockchainfraud}. Lee and Campos et al.\ detect activity fraud or spoofing from phone sensors~\cite{lee2025realsteps,campos2020gps}. Yu et al.\ confirm that the economics of P2E tokens are a problem, but they do not address fraud~\cite{yu2022sok}, and Honar Pajooh et al.\ secure IoT auditing without addressing what is being audited~\cite{pajooh2021fabric}.
+
+The two fraud-detection approaches have complementary blind spots, which Table~\ref{tab:blindspots} summarises. A sensor-only detector can catch hand shaking, pendulum swings and mock locations, but it cannot see a person who physically walks and then claims rewards with a script-like pattern. An on-chain-only detector can catch rapid-fire claims and coordinated wallet farming, but it cannot see a user who fakes steps with a physical device and keeps a normal claim rhythm.
+
+No reviewed work fuses on-chain behavioural signals with off-chain physical-sensor plausibility checks within a single sustainable and auditable reward system. Figure~\ref{fig:gap} illustrates this gap. Kinesis is designed to test that fusion.
+
+\input{figures/fig_gap}
+
+\section{Research Question}
+\label{sec:rq}
+The research question of the project is the following.
+
+\begin{quote}
+\textit{Does fusing on-chain wallet-behaviour analysis with off-chain phone-sensor plausibility checks improve fraud-detection accuracy over either signal alone, in a Web3 reward ecosystem?}
+\end{quote}
+
+In this report, ``improve'' is operationalised in Chapter~\ref{ch:eval}. The primary criterion will be the number of false blocks per device-hour, because overall accuracy can hide a high false-alarm rate when fraud is rare.
+
+\section{Proposed Approach}
+\label{sec:approach}
+The proposed approach has three parts. The first part is a verification step that sits between the user and the payment of any reward. The step evaluates two kinds of evidence in a single AI Fraud Detection Engine. The on-chain evidence describes the behaviour of the wallet, and the off-chain evidence describes the plausibility of the motion and location data that the phone reported. A Fusion Model combines both into one decision.
+
+The second part is a pair of ledgers that operate in parallel. Public smart contracts on a test network handle the rewards, staking, games and treasury. A permissioned Hyperledger Fabric ledger keeps a tamper-evident record of each verification decision with the information that explains it. The third part is a dual-token economy in which reward tokens are created only after verification succeeds and are removed from circulation through several sinks.
+
+\begin{table}[htbp]
+\centering
+\caption{Strengths and blind spots of sensor-only, on-chain-only and fusion approaches}
+\label{tab:blindspots}
+\small
+\begin{tabular}{@{}L{2.8cm}L{5.4cm}L{5.4cm}@{}}
+\toprule
+\textbf{Approach} & \textbf{Expected to catch} & \textbf{Expected to miss}\\\midrule
+Sensor-only (B2) & Hand shaking, pendulum swings, mock location, speed that is impossible for the measured cadence & Real walking combined with bot-like wallet claims\\
+On-chain-only (B3) & Rapid-fire claims, abnormal claim intervals, coordinated multi-wallet farming & Physical step faking combined with a normal wallet claim rhythm\\
+Fusion (B4) & Both groups above, as a combined view & To be determined by the evaluation\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Key Contributions}
+\label{sec:contributions}
+The expected contributions of the design are the following.
+
+\begin{enumerate}[leftmargin=*]
+\item A four-layer architecture that places AI-based verification between the user layer and the blockchain layer, so that an unverified claim never reaches the reward contracts.
+\item A design of an AI Fraud Detection Engine that fuses on-chain wallet behaviour with phone-sensor plausibility, together with a reward-throttling feedback loop.
+\item A dual-token economic model whose issuance is conditional on verification and whose sinks are designed to balance issuance.
+\item A dual-ledger design that separates value transfer on a public chain from rich audit metadata on a permissioned ledger.
+\item A gasless onboarding design based on ERC-4337, with the safeguards that prevent abuse of sponsored transactions.
+\item An evaluation plan that measures the cost of false blocks, tests generalisation across people, devices and unseen attack types, and compares the fusion approach with four baselines.
+\end{enumerate}
+
+These are design contributions. Whether the fusion approach performs better than its baselines is the empirical question that the next phase will answer.
+
+\section{Overall System Workflow}
+\label{sec:workflow}
+Figure~\ref{fig:sequence} shows how a single move-to-earn reward claim is expected to travel through the system. Table~\ref{tab:workflow} lists the steps.
+
+\input{figures/fig_sequence}
+
+\begin{table}[htbp]
+\centering
+\caption{Steps of a reward claim and the responsible components}
+\label{tab:workflow}
+\small
+\begin{tabular}{@{}cL{3.8cm}L{8.4cm}@{}}
+\toprule
+\textbf{Step} & \textbf{Component} & \textbf{Action}\\\midrule
+1 & Mobile app & Captures accelerometer, gyroscope and GPS data during a walk and submits a claim with the sensor window\\
+2 & Flask backend & Authenticates the request and forwards the sensor window and wallet address to the AI Fraud Detection Engine\\
+3 & AI Fraud Detection Engine & Extracts sensor features and analyzes wallet behaviour; both streams are passed to the Fusion Model, which produces a decision: ACCEPT, HOLD or FLAG\\
+4 & AI Fraud Detection Engine & Returns the decision to the Flask backend\\
+5 & Flask backend & On ACCEPT, submits a reward request with signed attestation to the smart contracts; the reward manager mints utility tokens\\
+6 & Flask backend & Writes an audit record containing the decision, evidence summary and model version to the Hyperledger Fabric ledger\\
+7 & Dashboard & Receives balance changes, transaction events and fraud alerts from the smart contracts\\
+8 & Mobile app & Receives the final claim result and throttling state from the Flask backend; if flagged, the throttling factor $\theta_u$ is reduced and the user is notified\\\bottomrule
+\end{tabular}
+\end{table}

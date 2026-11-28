@@ -1,0 +1,22 @@
+% Figure 4.1: Research gap Venn diagram.
+% Improved: text inside circles enlarged, spacing increased.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \fill[kNavy!75, opacity=0.85] (-1.6,0) circle (2.8);
+  \fill[kTeal!85, opacity=0.70]  (1.6,0) circle (2.8);
+  \draw[kNavy, thick] (-1.6,0) circle (2.8);
+  \draw[kTeal!70!black, thick] (1.6,0) circle (2.8);
+  % Left label
+  \node[text=white, align=center, font=\small, text width=2.6cm] at (-2.9,0)
+    {\textbf{On-chain fraud detection}\\[4pt]\footnotesize transaction attributes~\cite{anil2026blockchainfraud}};
+  % Right label
+  \node[text=white, align=center, font=\small, text width=2.6cm] at (2.9,0)
+    {\textbf{Off-chain sensor spoofing detection}\\[4pt]\footnotesize phone sensors~\cite{lee2025realsteps,campos2020gps}};
+  % Centre label
+  \node[text=white, align=center, font=\small\bfseries, text width=2.0cm] at (0,0)
+    {Fusion:\\unexplored};
+\end{tikzpicture}
+\caption{Research gap: on-chain fraud detection and off-chain sensor spoofing detection have been studied separately, and their fusion is unexplored}
+\label{fig:gap}
+\end{figure}

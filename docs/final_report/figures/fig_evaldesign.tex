@@ -1,0 +1,19 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{st/.style={text width=2.4cm, minimum height=2.4cm, font=\scriptsize}}
+  \node[dark, st] (d) at (1.4,0) {Labelled dataset: 12 subjects, at least 3 phone models, 5 attack types, about 55 h};
+  \node[teal, st, minimum height=0.7cm] (s1) at (4.9,0.95) {LOSO};
+  \node[teal, st, minimum height=0.7cm] (s2) at (4.9,0) {LODO};
+  \node[teal, st, minimum height=0.7cm] (s3) at (4.9,-0.95) {LOAO};
+  \node[plain, st] (t) at (8.2,0) {Per fold: train on the training subjects; validation subjects fix $\tau$, $k$ and $m$};
+  \node[plain, st] (e) at (11.0,0) {Evaluate B0 to B4 once on the held-out fold};
+  \node[dark, st, text width=2.1cm] (m) at (13.6,0) {Metrics: FB/h (headline), detection rate per attack, F1, PR-AUC, time to detection};
+  \draw[arr] (d.east) -- (s1.west); \draw[arr] (d.east) -- (s2.west); \draw[arr] (d.east) -- (s3.west);
+  \draw[arr] (s1.east) -- (t.west); \draw[arr] (s2.east) -- (t.west); \draw[arr] (s3.east) -- (t.west);
+  \draw[arr] (t.east) -- (e.west);
+  \draw[arr] (e.east) -- (m.west);
+\end{tikzpicture}
+\caption{Evaluation design: splits, baselines and metrics}
+\label{fig:evaldesign}
+\end{figure}

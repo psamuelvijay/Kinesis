@@ -1,0 +1,58 @@
+% Figure 4.2: Life of a reward claim through the proposed system.
+% CORRECTED: All participants visible, Dashboard connected, no collisions.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % --- participant boxes (adjusted spacing to fit Dashboard on page)
+  \tikzset{par/.style={dark, minimum width=2.0cm, minimum height=1.1cm, font=\scriptsize, align=center}}
+  \node[par] (mob) at (0,0)    {Mobile\\app};
+  \node[par] (fl)  at (2.8,0)  {Flask\\backend};
+  \node[par, fill=kTeal] (ai)  at (6.2,0)  {AI Fraud\\Engine};
+  \node[par] (sc)  at (9.3,0)  {Smart\\contracts};
+  \node[par] (hl)  at (12.2,0) {Fabric\\ledger};
+  \node[par] (db)  at (15.0,0) {Dash-\\board};
+  % --- lifelines
+  \foreach \n in {mob,fl,ai,sc,hl,db}{
+    \draw[kGrey, dashed] (\n.south) -- ++(0,-14.0);
+  }
+  % --- messages
+  % 1: Mobile app -> Flask backend
+  \draw[arr] (0,-1.5) -- node[lbl,above,font=\tiny]{1. submit claim} (2.8,-1.5);
+  
+  % 2: Flask backend -> AI Fraud Engine
+  \draw[arr] (2.8,-2.8) -- node[lbl,above,font=\tiny,text width=2.2cm]{2. sensor window, wallet} (6.2,-2.8);
+  
+  % 3: AI Engine internal processing
+  \draw[kNavy, rounded corners=2pt, fill=white] (4.8,-3.5) rectangle (10.0,-6.9);
+  \node[font=\scriptsize\bfseries, text=kNavy, anchor=north west] at (4.9,-3.6) {3. AI Fraud Engine};
+  
+  % Two input streams
+  \node[plain, text width=1.8cm, minimum height=0.9cm, font=\scriptsize, align=center] (sens) at (6.2,-4.7) {sensor\\features};
+  \node[plain, text width=1.8cm, minimum height=0.9cm, font=\scriptsize, align=center] (wall) at (8.8,-4.7) {wallet\\features};
+  
+  % Fusion Model
+  \node[teal, text width=2.8cm, minimum height=0.9cm, font=\scriptsize, align=center] (fus) at (7.5,-6.1) {\textbf{Fusion Model}\\decision};
+  
+  % Arrows showing convergence
+  \draw[arr] (sens.south) -- (6.9,-5.7);
+  \draw[arr] (wall.south) -- (8.1,-5.7);
+  
+  % 4: AI Engine -> Flask backend (decision) - extend to lifeline
+  \draw[darr] (4.8,-7.6) -- node[lbl,above,font=\tiny]{4. decision} (2.8,-7.6);
+  
+  % 5: Flask backend -> Smart contracts (conditional note moved down)
+  \draw[arr] (2.8,-9.0) -- node[lbl,above,font=\tiny]{5. reward request} (9.3,-9.0);
+  \node[lbl, font=\tiny, text width=1.8cm, align=center] at (6.0,-9.6) {if ACCEPT};
+  
+  % 6: Flask backend -> Hyperledger Fabric (audit record) - moved down
+  \draw[arr] (2.8,-10.5) -- node[lbl,above,font=\tiny,text width=2.2cm]{6. audit record} (12.2,-10.5);
+  
+  % 7: Smart contracts -> Dashboard (now connected properly)
+  \draw[arr] (9.3,-11.8) -- node[lbl,above,font=\tiny]{7. events} (15.0,-11.8);
+  
+  % 8: Flask backend -> Mobile app (result)
+  \draw[darr] (2.8,-13.1) -- node[lbl,above,font=\tiny]{8. result} (0,-13.1);
+\end{tikzpicture}
+\caption{Life of a reward claim in the proposed system. Solid arrows are requests; dashed arrows are responses. Step 3 shows internal processing where sensor and wallet features converge into the Fusion Model.}
+\label{fig:sequence}
+\end{figure}

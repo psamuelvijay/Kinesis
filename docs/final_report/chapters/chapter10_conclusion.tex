@@ -1,0 +1,67 @@
+\chapter{Conclusion and Future Scope}
+\label{ch:conclusion}
+
+\section{Summary of the Proposed System}
+\label{sec:summary}
+Play-to-earn and move-to-earn platforms have shown that token rewards can motivate real-world activity, but several prominent platforms have encountered challenges related to unsustainable token economics and undetected reward fraud. The literature reviewed in this report treats these problems separately. Token economics are analysed without a repair mechanism~\cite{yu2022sok}, fraud is scored from on-chain data alone~\cite{anil2026blockchainfraud}, and sensor-based detectors have no wallet context~\cite{lee2025realsteps,campos2020gps}. Permissioned ledgers have been shown to be feasible for auditing but not applied to reward verification~\cite{pajooh2021fabric}.
+
+Kinesis is the proposed answer. It is a four-layer system in which a web dApp and a mobile application form the user layer, and a Flask backend and an AI Fraud Detection Engine form the verification layer. The engine fuses on-chain wallet behaviour with phone-sensor plausibility. The blockchain layer combines Solidity contracts on Polygon Amoy, Chainlink VRF, an ERC-4337 Paymaster and a treasury with a permissioned Hyperledger Fabric audit ledger. The output layer provides a live dashboard, DAO governance, voucher redemption and a feedback loop that throttles the rewards of flagged users. A dual-token economy ties the issuance of the utility token to verified activity and gives it several sinks, while a fixed-supply governance token carries voting power.
+
+\section{Expected Research Contribution}
+\label{sec:contribution}
+The central contribution is the test of the research question: whether fusing on-chain behaviour with sensor plausibility reduces false blocks and improves detection compared with either source alone. The design contributes the architecture in which this fusion takes place, the reward-throttling mechanism that acts on its result, the dual-ledger arrangement that keeps its decisions auditable, and an evaluation plan that is built around the cost of false blocks and around generalisation to unseen people, devices and attacks. The project is an integration and extension of established techniques into a combination that has not been tested, and it does not claim to introduce a new primitive in any single area.
+
+\section{Design-Stage Outcomes}
+\label{sec:outcomes}
+The design stage has produced the following outcomes.
+
+\begin{itemize}[leftmargin=*]
+\item A problem analysis and a literature survey that lead to a stated research gap and research question.
+\item A four-layer architecture with specified components, interfaces and data flows (Chapter~\ref{ch:design}).
+\item A suite of eleven smart contracts with defined responsibilities, and a Hyperledger Fabric topology with an endorsement policy.
+\item A justified technology stack in which each element answers a named requirement or threat (Chapter~\ref{ch:tech}).
+\item A dual-token economic model with issuance rule, sinks, staking, treasury and governance (Chapter~\ref{ch:tokens}).
+\item The design of the fraud detection engine, including features, the fusion model, the decision rule and the throttling mechanism (Chapter~\ref{ch:fraud}).
+\item A data collection plan and an evaluation methodology with baselines, metrics, split schemes and leakage controls (Chapter~\ref{ch:eval}).
+\end{itemize}
+
+These are design results. They do not include any measured performance of the system.
+
+\section{Limitations of the Current Design}
+\label{sec:limitations}
+The design has the following limitations, which the next phase will address or test.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Trusted verifier key.} Rewards are issued against an attestation signed by a single backend key. The audit ledger and the emission cap limit the damage of a compromise, but they do not remove the need to trust the key. Multi-party or threshold signing is a possible hardening.
+\item \textbf{Simulated independence.} The three Fabric organisations are intended to be independent, but in the testbed they will be run by the project team.
+\item \textbf{Uncalibrated economics.} The reward rate, the emission cap, the fee shares and the target sink ratio have no values yet. These parameters will be set through token-economy simulation in Capstone-II, following the calibration approach of Direr et al.~\cite{direr2022tokenomics} and Kim et al.~\cite{kim2025nft}. Direr et al.\ and Kim et al.\ show that such parameters require simulation and iterative calibration even for simpler game tokenomics~\cite{direr2022tokenomics,kim2025nft}. Their effect will have to be examined by simulation, and demand for the token cannot be guaranteed by design.
+\item \textbf{Account key custody.} The design creates a smart-contract wallet silently for new users. How the signing key of that account is generated, held and recovered has not been specified.
+\item \textbf{Simulated wallet behaviour.} The on-chain half of the evaluation will use scripted wallet policies and not real users.
+\item \textbf{Governance concentration.} A fixed supply of governance tokens concentrates voting power in the initial holders, so the initial distribution is a design decision with consequences.
+\item \textbf{Per-wallet limits.} The Paymaster limits apply to wallets and do not by themselves stop one person from creating many wallets. The multi-account feature is intended to cover this case.
+\item \textbf{Service availability.} The Chainlink VRF coordinator is deployed on the Amoy testnet and testnet LINK is available via the Chainlink faucet; availability will be confirmed and tested at the start of the implementation phase in Capstone-II.
+\item \textbf{Test network.} The test network has no monetary incentives, so attacker behaviour in a live economy may differ.
+\end{itemize}
+
+\section{Future Implementation and Evaluation Scope}
+\label{sec:future}
+The work planned for the next phase of the project (Capstone-II) is listed in Table~\ref{tab:workpackages}. It follows the order of dependence: the data come first, the baselines and the fusion model next, and then the integration of the full system.
+
+\begin{table}[htbp]
+\centering
+\caption{Planned work packages for Capstone-II}
+\label{tab:workpackages}
+\small
+\begin{tabular}{@{}cL{4.0cm}L{5.8cm}L{2.0cm}@{}}
+\toprule
+\textbf{WP} & \textbf{Work package} & \textbf{Content} & \textbf{Planned period}\\\midrule
+1 & Data collection & Volunteer and team sessions as in Section~\ref{sec:sensor-plan}; quality control; dataset freeze with a hash manifest & Until Dec. 2026\\
+2 & Baseline models & B0 to B3 trained and tuned on validation subjects & Jan.--Feb. 2027\\
+3 & Fusion model and evaluation & Feature engineering, B4 and its ablation, evaluation under LOSO, LODO and LOAO & Feb.--Mar. 2027\\
+4 & Web3 testbed & Smart contracts on Polygon Amoy, Fabric audit channel, web dApp and mobile application & Mar.--May 2027\\
+5 & Integration and demonstration & End-to-end demonstration in which an injected attack is detected and its reward is throttled & Mar.--May 2027\\
+6 & Economy simulation & Simulation of reward rate, emission cap and sink ratio before parameters are fixed & Mar.--May 2027\\\bottomrule
+\end{tabular}
+\end{table}
+
+The governance design will benefit from the DAO sustainability KPIs proposed by Meneguzzo et al.~\cite{meneguzzo2026dao,meneguzzo2026kpi} and from the voting-mechanism efficiency analysis of Fan et al.~\cite{fan2024dao} when calibrating the quorum and voting-period parameters. Beyond the next phase, the following directions are possible: migration to a main network after a formal security audit of the contracts, a larger library of games with tournament and leaderboard formats, additional wearable sensors besides the phone sensors, on-device inference to reduce the amount of sensor data sent to the server, multi-party signing of attestations, and the publication of the cross-modal fraud detection approach as a research contribution if the evaluation supports it.

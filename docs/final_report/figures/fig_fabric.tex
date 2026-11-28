@@ -1,0 +1,40 @@
+% Figure 5.3: Hyperledger Fabric audit-ledger topology.
+% Corrected: "ordered blocks delivered to all peers" arrow now goes FROM the
+% Ordering Service UP to the peers (reversed from the original).
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[plain, minimum width=5.0cm, minimum height=1.0cm] (cli) at (7.1,0)
+    {\footnotesize Flask backend (Fabric client)};
+  % channel band
+  \draw[kNavy!50, fill=kPale!45, rounded corners=3pt] (0,-1.5) rectangle (14.2,-5.5);
+  \node[font=\scriptsize\bfseries, text=kNavy, anchor=south west] at (0.15,-5.45)
+    {Channel with audit chaincode (endorsement policy: two of three organisations)};
+  % three peers
+  \foreach \x/\t/\u in {2.4/{Organisation 1}/{Platform operator},
+                         7.1/{Organisation 2}/{Verification service},
+                         11.8/{Organisation 3}/{Independent auditor}}{
+    \node[dark, minimum width=3.9cm, minimum height=1.9cm] at (\x,-3.5)
+      {\textbf{\t}\\[-1pt]\scriptsize \u\\[-1pt]\scriptsize peer and MSP identity\\[-1pt]\scriptsize copy of the ledger};
+  }
+  % ordering service
+  \node[teal, minimum width=8.0cm, minimum height=1.0cm] (ord) at (7.1,-7.1)
+    {\footnotesize Ordering service (Raft)};
+  % Step 1: client proposes to all three peers (down from client)
+  \draw[arr] (5.6,-0.5) -- (2.4,-2.6);
+  \draw[arr] (7.1,-0.5) -- (7.1,-2.6);
+  \draw[arr] (8.6,-0.5) -- (11.8,-2.6);
+  \node[lbl, above] at (7.1,-0.9) {1. propose; endorsements returned};
+  % Step 2: client submits endorsed tx to orderer
+  \draw[arr] (4.6,0) -- (-0.3,0) -- (-0.3,-7.1) -- (3.1,-7.1);
+  \node[lbl, above] at (1.4,-7.1) {2. submit};
+  % Step 3: orderer delivers ordered blocks UP to peers (corrected direction)
+  \draw[arr] (7.1,-6.6) -- (7.1,-5.5);
+  \draw[arr] (5.8,-6.3) -- (2.4,-5.5);
+  \draw[arr] (8.4,-6.3) -- (11.8,-5.5);
+  \node[lbl, right, text width=3.5cm] at (7.2,-6.0)
+    {3. ordered blocks delivered to all peers};
+\end{tikzpicture}
+\caption{Proposed Hyperledger Fabric audit-ledger topology}
+\label{fig:fabric}
+\end{figure}

@@ -1,0 +1,55 @@
+% Figure 5.2: Smart-contract architecture.
+% Improved: contract labels use \small font, groups slightly taller for legibility.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{sbox/.style={plain, text width=1.7cm, minimum width=1.9cm,
+    minimum height=1.1cm, font=\scriptsize, align=center}}
+  \tikzset{grp/.style={draw=kNavy!50, fill=kPale!45, rounded corners=3pt}}
+  \tikzset{ext/.style={box, dashed, fill=white, font=\scriptsize, align=center}}
+  \tikzset{gl/.style={font=\scriptsize\bfseries, text=kNavy, anchor=south west}}
+  % --- group backgrounds ---
+  \draw[grp] (0,0)  rectangle (6.9,-3.6);  \node[gl] at (0.1,-3.55) {Verified rewards and sinks};
+  \draw[grp] (7.6,0) rectangle (14.3,-3.6);\node[gl] at (7.7,-3.55) {Games and staking};
+  \draw[grp] (0,-5.2) rectangle (6.9,-8.4);\node[gl] at (0.1,-8.35) {Gasless onboarding};
+  \draw[grp] (7.6,-5.2) rectangle (14.3,-8.4);\node[gl] at (7.7,-8.35) {Revenue and governance};
+  % --- contracts ---
+  \node[sbox] (rm)  at (0.9,-1.8)  {Reward-\\Manager};
+  \node[sbox] (kut) at (3.45,-1.8) {Utility-\\Token\\(KUT)};
+  \node[sbox] (vr)  at (5.95,-1.8) {Voucher-\\Redemption};
+  \node[sbox] (gm)  at (8.6,-1.8)  {Game-\\Manager};
+  \node[sbox] (sp)  at (11.0,-1.8) {Staking-\\Pool};
+  \node[sbox] (kgt) at (13.4,-1.8) {Governance\\Token\\(KGT)};
+  \node[sbox] (af)  at (1.5,-6.9)  {Account-\\Factory};
+  \node[sbox] (pm)  at (4.3,-6.9)  {Kinesis-\\Paymaster};
+  \node[sbox] (tr)  at (8.6,-6.9)  {Treasury};
+  \node[sbox] (gv)  at (11.0,-6.9) {Governor\\and\\Timelock};
+  \node[sbox] (nft) at (13.4,-6.9) {Cosmetic-\\NFT};
+  % --- external ---
+  \node[ext] (be)  at (0.9,1.7)  {Backend verifier\\(off-chain)};
+  \node[ext] (vrf) at (8.6,1.7)  {Chainlink VRF\\coordinator};
+  \node[ext] (ep)  at (4.3,-9.9) {ERC-4337\\EntryPoint};
+  % --- arrows ---
+  \draw[arr] (be.south)  -- (rm.north);
+  \node[lbl, right, text width=1.9cm] at (0.95,0.6) {signed attestation};
+  \draw[arr] (rm.east)  -- (kut.west); \node[lbl,above] at (2.17,-1.8) {\tiny mint};
+  \draw[arr] (vr.west)  -- (kut.east); \node[lbl,above] at (4.7,-1.8)  {\tiny burn};
+  \draw[arr] (vrf.south) -- (gm.north);
+  \node[lbl, right, text width=2.0cm] at (8.65,0.6) {random value and proof};
+  \draw[arr] (sp.east)  -- (kgt.west); \node[lbl,above] at (12.2,-1.8) {\tiny stake};
+  \draw[arr] (ep.north) -- (pm.south);
+  \node[lbl, right, text width=2.2cm] at (4.35,-9.3) {validates UserOperations};
+  \draw[arr] (af.east)  -- (pm.west);
+  \draw[arr] (nft.west) -- (gv.east);  \node[lbl,above] at (12.2,-6.9) {\tiny royalty};
+  \draw[arr] (gv.west)  -- (tr.east);  \node[lbl,above] at (9.8,-6.9)  {\tiny controls};
+  % cross-group
+  \draw[arr] (9.8,-3.6) -- (9.8,-5.2);
+  \node[lbl, right, text width=2.4cm] at (9.85,-4.4) {platform fee (games, pool)};
+  \draw[arr] (7.6,-7.2) -- (6.9,-7.2);
+  \node[lbl, above, text width=1.0cm] at (7.25,-7.2) {\tiny funds deposit};
+  \draw[arr] (7.6,-5.6) -- (7.1,-5.6) -- (7.1,-1.8) -- (6.9,-1.8);
+  \node[lbl, rotate=90, fill=white, inner sep=1pt] at (7.1,-3.7) {\tiny sets reward rates};
+\end{tikzpicture}
+\caption{Smart-contract architecture, grouped by function}
+\label{fig:contracts}
+\end{figure}
