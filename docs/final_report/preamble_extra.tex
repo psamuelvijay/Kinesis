@@ -1,0 +1,24 @@
+% Additional packages and drawing styles for the Kinesis report.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage{tabularx,multirow,makecell}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{kNavy}{RGB}{27,42,94}
+\definecolor{kTeal}{RGB}{26,116,148}
+\definecolor{kPale}{RGB}{232,238,248}
+\definecolor{kGrey}{RGB}{120,128,140}
+\definecolor{kAmber}{RGB}{200,130,20}
+\tikzset{
+  box/.style={draw=kNavy, rounded corners=2pt, fill=kPale, align=center, font=\footnotesize, inner sep=3pt, minimum height=7mm},
+  dark/.style={box, fill=kNavy, text=white},
+  teal/.style={box, fill=kTeal, text=white},
+  plain/.style={box, fill=white},
+  warn/.style={box, fill=white, draw=kAmber},
+  arr/.style={-{Stealth[length=2mm]}, thick, draw=kNavy!85},
+  darr/.style={-{Stealth[length=2mm]}, thick, dashed, draw=kNavy!85},
+  lbl/.style={font=\scriptsize, text=kNavy, align=center},
+  layer/.style={font=\small\bfseries, text=kNavy, anchor=east},
+}
+
+\usepackage{xurl}

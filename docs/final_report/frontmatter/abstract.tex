@@ -1,0 +1,13 @@
+\FrontHeading{ABSTRACT}
+\noindent
+Play-to-earn and move-to-earn Web3 platforms motivate genuine real-world activity, yet many struggle with unsustainable token economics and undetected reward fraud, as bots and GPS-spoofing tools enable users to fake activity for profit. Existing research addresses these problems in isolation: fraud-detection approaches rely on on-chain transaction data, while sensor-spoofing detection approaches rely on device sensors. No reviewed work has studied the fusion of the two signals within a single reward system. This project, Kinesis, investigates whether combining on-chain wallet-behaviour analysis with off-chain phone-sensor plausibility checks improves fraud-detection accuracy over either signal alone.
+
+This report documents the literature survey and system design stage of the project. Kinesis is designed as a four-layer system. A web decentralised application and a mobile application that uses only the built-in phone sensors form the user layer. A Flask backend and an AI fraud detection engine, which fuses wallet-behaviour analysis with sensor plausibility checks, form the verification layer. Solidity smart contracts on the Polygon Amoy testnet, with Chainlink VRF and an ERC-4337 Paymaster for gasless onboarding, run in parallel with a permissioned Hyperledger Fabric audit ledger. A live dashboard, DAO governance and voucher redemption form the output layer. The dual-token economy mints its utility token only after verification and spends it in token sinks, which targets the inflation-driven collapse of earlier platforms.
+
+The report also presents the data collection plan and evaluation methodology. The fusion model will be compared with four baselines, using false blocks per device-hour as the headline metric under leave-one-subject-out, leave-one-device-out and leave-one-attack-type-out splits. A Web3 testbed will be built in the next phase to generate realistic data and to evaluate the fusion approach empirically.
+\vfill
+\begin{flushright}
+\StudentOne\ (\RollOne)\\
+\StudentTwo\ (\RollTwo)\\
+\StudentThree\ (\RollThree)
+\end{flushright}

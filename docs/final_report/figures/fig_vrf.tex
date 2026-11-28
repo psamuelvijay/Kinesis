@@ -1,0 +1,31 @@
+% Figure 6.1: Chainlink VRF request and verification flow.
+% CORRECTED: Increased vertical spacing to prevent box overlaps.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[dark, minimum width=3.6cm, align=center] (g) at (1.8,0)
+    {Consuming contract\\(GameManager)};
+  \node[dark, minimum width=3.6cm, align=center] (v) at (7.1,0)
+    {VRF coordinator\\(on-chain)};
+  \node[teal, minimum width=3.6cm, align=center] (o) at (12.4,0)
+    {Oracle node\\(off-chain)};
+  % lifelines (extended to accommodate spacing)
+  \foreach \n in {g,v,o}{\draw[kGrey, dashed] (\n.south) -- ++(0,-8.6);}
+  % 1
+  \draw[arr] (1.8,-1.2) -- node[lbl,above]{1. request randomness} (7.1,-1.2);
+  % 2
+  \draw[arr] (7.1,-2.2) -- node[lbl,above,font=\scriptsize]{2. request event forwarded} (12.4,-2.2);
+  % 3 — oracle box
+  \node[box, fill=white, text width=3.2cm, align=center] at (12.4,-3.6)
+    {3. generates random value and cryptographic proof with its private key};
+  % 4 — moved down significantly for clearance
+  \draw[darr] (12.4,-5.2) -- node[lbl,above,font=\scriptsize,text width=3.0cm]{4. returns value and proof on-chain} (7.1,-5.2);
+  % 5 — verification box, moved down
+  \node[box, fill=white, text width=3.2cm, align=center] at (7.1,-6.6)
+    {5. VRF coordinator verifies proof against the node's known public key};
+  % 6
+  \draw[darr] (7.1,-7.9) -- node[lbl,above,font=\scriptsize,text width=3.0cm]{6. callback: verified random value delivered} (1.8,-7.9);
+\end{tikzpicture}
+\caption{Chainlink VRF request and verification flow}
+\label{fig:vrf}
+\end{figure}

@@ -1,0 +1,15 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{st/.style={dark, text width=2.3cm, minimum width=2.6cm, minimum height=2.0cm, font=\scriptsize}}
+  \node[st] (a) at (1.4,0) {1. Data collection app records a session with task-card labels};
+  \node[st] (b) at (4.45,0) {2. Session packed as an archive with a SHA-256 manifest};
+  \node[st, fill=kTeal] (c) at (7.5,0) {3. API gateway and serverless function issue a 15-minute upload address};
+  \node[st] (d) at (10.55,0) {4. Archive uploaded over TLS to a private storage bucket; hash verified};
+  \node[st, fill=kTeal] (e) at (13.6,0) {5. Quality-control script checks rate, gaps, fix and steps};
+  \foreach \p/\q in {a/b,b/c,c/d,d/e}{\draw[arr] (\p.east) -- (\q.west);}
+  \node[warn, text width=11.5cm, minimum height=0.9cm] at (7.5,-2.2) {\scriptsize No cloud credentials in the app; pseudonymous participant identifiers only; raw location data never placed in a public repository; a flagged session is re-recorded};
+\end{tikzpicture}
+\caption{Proposed sensor data collection and upload pipeline}
+\label{fig:datapipeline}
+\end{figure}

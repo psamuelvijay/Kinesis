@@ -1,0 +1,88 @@
+% Figure 7.1: Token flow – CORRECTED: proper DAO→Operating costs routing,
+% clean arrow exits from boxes, no clipped labels, no overlapping text.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % --- governance row (top) ---
+  \node[dark, minimum width=2.8cm, minimum height=1.1cm] (kgt) at (1.5,3.4)
+    {\scriptsize\textbf{KGT holders}\\(fixed supply)};
+  \node[dark, text width=3.0cm, minimum height=1.2cm, align=center] (dao) at (6.5,3.4)
+    {\scriptsize\textbf{DAO}\\[-1pt]\scriptsize votes; approves\\Treasury spending};
+  
+  % voting-power arrow
+  \draw[arr] (kgt.east) -- (dao.west);
+  \node[lbl, above] at (4.0,3.6) {\scriptsize voting power};
+  
+  % DAO -> RewardManager (parameters)
+  \draw[darr] (6.5,2.8) -- (6.5,0.8);
+  \node[lbl, right, text width=2.0cm] at (6.6,1.8)
+    {\scriptsize reward rate,\\emission cap};
+  
+  % --- issuance row ---
+  \node[plain, text width=2.0cm, minimum height=1.1cm, align=center] (va) at (1.5,0.3)
+    {\scriptsize Verified\\activity};
+  \node[dark, minimum width=2.6cm, minimum height=1.1cm] (rm) at (6.5,0.3)
+    {\scriptsize RewardManager};
+  \node[teal, minimum width=3.0cm, minimum height=1.4cm, align=center] (kut) at (10.5,0.3)
+    {\textbf{KUT}\\[-1pt]\scriptsize in circulation};
+  \draw[arr] (va.east) -- (rm.west);
+  \node[lbl, above] at (4.0,0.3) {\scriptsize attestation};
+  \draw[arr] (rm.east) -- (kut.west);
+  \node[lbl, above] at (8.5,0.3) {\scriptsize mint};
+  
+  % --- sinks (right side, proper exit from KUT box) ---
+  \node[plain, minimum width=2.6cm] (g) at (13.8,1.4)  {\scriptsize Higher-stake\\games};
+  \node[plain, minimum width=2.6cm] (n) at (13.8,0.3)  {\scriptsize Cosmetic NFTs};
+  \node[plain, minimum width=2.6cm] (v) at (13.8,-0.8) {\scriptsize Voucher\\redemption};
+  
+  % Spend arrows - exit cleanly from KUT right edge at (12.0, y)
+  \draw[arr] (12.0,0.8) -- (12.0,1.4) -- (g.west);
+  \draw[arr] (12.0,0.3) -- (n.west);
+  \draw[arr] (12.0,-0.2) -- (12.0,-0.8) -- (v.west);
+  % spend label - positioned left of the vertical segment, clear of boxes
+  \node[lbl, left] at (11.9,0.9) {\scriptsize spend};
+  
+  \node[box, fill=white, draw=kAmber, minimum width=1.9cm] (burn) at (13.8,-2.0)
+    {\scriptsize burned};
+  \draw[arr] (v.south) -- (burn.north);
+  
+  % --- treasury (centered) ---
+  \node[dark, minimum width=4.2cm, minimum height=1.1cm] (tr) at (9.0,-3.6)
+    {\footnotesize\textbf{Treasury}};
+  
+  % Fees from sinks to treasury - arrows exit OUTWARD then down to vertical bus
+  % Each box gets an outward horizontal segment before joining the vertical line
+  \draw[arr] (g.east) -- ++(0.5,0) |- (15.5,-3.6) -- (tr.east);
+  \draw[arr] (n.east) -- ++(0.5,0) -- (15.5,0.3);
+  \draw[arr] (v.east) -- ++(0.5,0) -- (15.5,-0.8);
+  % fees label - positioned on the vertical bus, clear of all boxes
+  \node[lbl, right] at (15.6,-1.5) {\scriptsize fees};
+  
+  % Sponsors + NFT royalties to Treasury
+  \node[plain, text width=2.2cm, minimum height=0.9cm, align=center] (sp) at (4.2,-3.6)
+    {\scriptsize Sponsors, NFT\\royalties};
+  \draw[arr] (sp.east) -- (tr.west);
+  % payments label - positioned left of Treasury box to avoid overlap
+  \node[lbl, above] at (6.0,-3.4) {\scriptsize payments};
+  
+  % --- treasury outputs ---
+  \node[plain, text width=2.2cm, minimum height=1.0cm, align=center] (pm) at (4.2,-6.1)
+    {\scriptsize Paymaster\\deposit};
+  \node[plain, text width=2.2cm, minimum height=1.0cm, align=center] (rp) at (9.0,-6.1)
+    {\scriptsize Staking\\rewards};
+  \node[plain, text width=2.2cm, minimum height=1.0cm, align=center] (op) at (13.0,-6.1)
+    {\scriptsize Operating costs\\(DAO approved)};
+  
+  \draw[arr] (8.0,-4.1)  -- (5.0,-5.6);
+  \draw[arr] (tr.south)  -- (rp.north);
+  \draw[arr] (10.0,-4.1) -- (12.5,-5.6);
+  
+  % DAO -> Operating costs approval link (from DAO, routed clear of RewardManager)
+  % Route: DAO south -> down to y=-5.0 -> right to x=11.0 -> down to Operating costs north
+  \draw[darr, kNavy] (dao.south) -- (6.5,-2.0) -| (11.0,-2.0) -- (11.0,-5.6) -- (op.north);
+  % approves label - positioned on the horizontal segment, clear of all arrows
+  \node[lbl, above, font=\tiny, text=kNavy] at (8.5,-2.1) {approves};
+\end{tikzpicture}
+\caption{Token flow: issuance, sinks, treasury and governance. The DAO approves Treasury spending including operating costs.}
+\label{fig:tokenflow}
+\end{figure}

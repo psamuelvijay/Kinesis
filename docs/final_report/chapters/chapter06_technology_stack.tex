@@ -1,0 +1,133 @@
+\chapter{Technology Stack and Justification}
+\label{ch:tech}
+
+\section{Selection Criteria}
+\label{sec:tech-criteria}
+Each technology in Kinesis is chosen to solve a specific, named problem and not to add a feature for its own sake. The following criteria were applied.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Fit to the requirement.} The technology must address a requirement or threat identified in Chapter~\ref{ch:design}.
+\item \textbf{Compatibility.} The components of the blockchain layer must work together without bridging layers, which favours technologies built on the same virtual machine and standards.
+\item \textbf{Maturity and review.} Audited, widely used libraries and published standards are preferred to custom code, because they reduce the attack surface.
+\item \textbf{Cost on a test network.} The technology must allow high-frequency game and reward transactions to be simulated at negligible cost.
+\item \textbf{Portability.} Contracts written for the test network should run on other compatible networks without rewriting.
+\end{itemize}
+
+Table~\ref{tab:tech-summary} at the end of this chapter summarises the result. The following sections explain each choice.
+
+\section{Blockchain Technologies}
+\label{sec:tech-blockchain}
+
+\subsection{Solidity}
+Solidity is the contract language of the Ethereum Virtual Machine (EVM). It is selected because the two standards that Kinesis relies on most, Chainlink VRF and ERC-4337, are EVM contract standards, so Solidity contracts can use them directly without a bridging layer. Mature libraries such as OpenZeppelin provide audited implementations of the ERC-20 token and the governance contracts~\cite{openzeppelin2024gov}, which reduces the amount of custom security-critical code. The contribution of the project is the architectural combination of on-chain and off-chain signals and not the contract language, so a standard and well-reviewed language is the appropriate choice.
+
+\subsection{Polygon Amoy}
+Polygon Amoy is the test network of the Polygon proof-of-stake chain and succeeds the earlier Mumbai test network. According to the Polygon documentation, Amoy has the chain identifier 80002, uses POL as its gas token, has Sepolia as its parent chain, and provides test tokens through a public faucet~\cite{polygonrpc}. It is selected for three reasons. First, test-network transactions cost no real money, which allows frequent game and reward transactions to be simulated realistically. Second, it is fully compatible with the EVM, so the contracts can later be moved to the Polygon main network or to another EVM chain without being rewritten. Third, it is actively maintained and supported by the common node and indexing providers. A move to a main network would follow only after a formal security audit of the contracts.
+
+\subsection{Chainlink VRF}
+\label{sec:vrf}
+Games in which users stake tokens on a random outcome need randomness that no participant can predict or bias. Randomness derived from on-chain values such as a block hash or a timestamp is not suitable, because a block producer can observe how a pending block would affect the outcome and can decide whether to include a transaction. For a game involving real-value rewards this is a practical attack and not a theoretical one.
+
+A verifiable random function (VRF) removes this weakness. In Chainlink VRF, a consuming contract requests randomness, an off-chain oracle node generates a random value together with a cryptographic proof, and the proof is verified on-chain before the contract can use the value~\cite{chainlinkvrf}. Figure~\ref{fig:vrf} shows the sequence. The Chainlink documentation states that this process is designed so that no single entity, including oracle operators, contract developers, users, miners or block builders, can tamper with or manipulate the result. It also notes that an adversary who both compromises the randomness-generating secret key and can construct blocks on the target chain could strongly bias the result~\cite{chainlinkvrf}. Kinesis therefore treats VRF as strong protection against the common attacks and not as an absolute guarantee. In Kinesis, VRF is used for trivia tie-breaks and for settlement of prediction games, which are the outcomes on which players stake tokens. The availability of the service on the Amoy network will be confirmed when the contracts are deployed.
+
+\input{figures/fig_vrf}
+
+\subsection{ERC-4337 Account Abstraction}
+\label{sec:erc4337}
+A standard externally owned account (EOA) requires its owner to hold the native token of the network in order to pay transaction fees, and to keep a private key or seed phrase safe. This requirement is enforced at the protocol level, so an application cannot remove it. Changing the protocol itself is not an option for an application project.
+
+ERC-4337 solves this without any change to the consensus layer. Instead of a normal transaction, the user's wallet creates an object called a UserOperation and sends it to a separate pool. Specialised actors called bundlers collect UserOperations and submit them in a single transaction to a singleton EntryPoint contract, which validates and executes them. A smart-contract account provides the validation logic, and an optional Paymaster contract can pay for the gas on behalf of the user~\cite{erc4337}. Figure~\ref{fig:erc4337} shows the flow as used in Kinesis.
+
+In Kinesis, a new user who has no wallet logs in with a familiar method, and an account factory creates a smart-contract wallet for that user silently. A Paymaster funded from the on-chain treasury sponsors the transaction fees, so the user can play and earn at once. A user who already has a wallet can log in with it and use the same account interface.
+
+\paragraph{Key custody and account recovery (open design decision).}
+The process by which the signing key for a newly created smart-contract account is generated, held and recovered is a critical design decision that this report does not fully specify. The key may be generated locally on the device, managed by a third-party key-management service, or derived from a social-login credential using a trusted-execution environment. Each option involves different trust and recovery trade-offs. This is explicitly listed as an open design point in Section~\ref{sec:limitations}, and a finalised wallet-custody architecture will be specified before implementation begins.
+
+\input{figures/fig_erc4337}
+
+A Paymaster that sponsors every operation would let a user, or a script, send unlimited free transactions. The Kinesis Paymaster is therefore a contract with conditions that are enforced on-chain, listed in Table~\ref{tab:guardrails}. A user obtains a small number of free interactions for onboarding, and a script that loops over a call reaches one of the three limits and must then pay for gas itself. These limits apply to each wallet, so they do not on their own stop one person from creating many wallets. That case is addressed by the multi-account feature of the fraud engine (Section~\ref{sec:onchain-features}).
+
+\begin{table}[htbp]
+\centering
+\caption{Guard rails of the Kinesis Paymaster}
+\label{tab:guardrails}
+\small
+\begin{tabular}{@{}L{3.2cm}L{5.4cm}L{4.4cm}@{}}
+\toprule
+\textbf{Guard rail} & \textbf{Mechanism} & \textbf{Prevents}\\\midrule
+Operation whitelist & The Paymaster reads the call data of each UserOperation and approves only listed function selectors, for example entering a game or claiming a reward & Sponsored transfers or arbitrary calls to other contracts\\
+Daily limit per wallet & The Paymaster keeps a counter for each wallet and day and stops sponsoring when the counter reaches the limit & A script that repeats sponsored calls from one wallet\\
+Treasury budget cap & The Paymaster draws on a finite deposit at the EntryPoint, which is funded from the Treasury and visible on-chain & Unbounded spending; sponsorship stops automatically when the deposit is exhausted\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hyperledger Fabric}
+\label{sec:tech-fabric}
+A public chain is the right place for token transfers, staking and game payouts, because it is transparent and permissionless. It is a poor place for detailed audit data. Every byte written costs gas, and everything written is visible to everyone, including the internal reasoning of the fraud engine, which attackers could study. Hyperledger Fabric addresses both problems. It is a permissioned platform, so only identified members of the network can read and write. Its channels keep records private to a set of member organisations, and its endorsement policy requires that the required set of organisations independently endorse a transaction before it is committed, so no single member can alter a record alone~\cite{androulaki2018fabric}. A Raft-based ordering service provides crash-fault-tolerant ordering~\cite{ongaro2014raft}, and membership service providers control access. A write costs no per-transaction gas. Honar Pajooh et al.\ benchmarked Fabric on real hardware and found it promising for tamper-evident traceability in resource-constrained settings~\cite{pajooh2021fabric}.
+
+Table~\ref{tab:public-private} contrasts the two ledgers. The net effect is that value moves on a public, trust-minimised chain, while the reasoning behind each fraud decision is kept on a private, tamper-evident one.
+
+\begin{table}[htbp]
+\centering
+\caption{Public chain versus permissioned audit ledger}
+\label{tab:public-private}
+\small
+\begin{tabular}{@{}L{2.6cm}L{5.2cm}L{5.2cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Public chain (Polygon Amoy)} & \textbf{Permissioned ledger (Fabric)}\\\midrule
+Role in Kinesis & Value layer: tokens, staking, games, treasury & Audit layer: fraud decisions and their evidence\\
+Access & Permissionless; anyone can read and submit & Identified organisations only\\
+Visibility & All data public & Visible within the channel\\
+Write cost & Gas for every byte & No per-write gas\\
+Tamper evidence & Consensus of the public network & Endorsement policy and ordered, hash-linked blocks\\
+Suitable data & Balances, transfers, outcomes, events & Scores, model versions, evidence hashes, reasons\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Backend and Web Technologies}
+\label{sec:tech-backend}
+\textbf{Flask} is a lightweight Python web framework. It is selected for the backend because the fraud-detection code is written in Python, so the web interface, the feature computation and the inference call can live in one service without a language boundary. It exposes the interfaces I1, I2, I4, I6, I7 and I10 listed in Table~\ref{tab:interfaces}.
+
+\textbf{Docker} packages the backend, the inference service and the Fabric nodes into containers, so the testbed can be reproduced on another machine. This supports requirement NFR6.
+
+\textbf{React and Next.js} are used to build the web dApp. Wallet connectivity is provided by MetaMask and WalletConnect, which allow a user to sign in and approve actions with a wallet the user already owns.
+
+\textbf{An event indexer} such as The Graph is planned for the dashboard and for the on-chain feature extraction. Indexed, wallet-level event history is faster and cheaper to read than polling a node directly.
+
+\section{Mobile and Sensor Technologies}
+\label{sec:tech-mobile}
+The mobile application will be written natively for Android in Kotlin. Native code gives exact control over the timestamps of sensor events and over the background service that keeps capture running while the screen is off, which a cross-platform layer makes harder.
+
+The application will use the motion sensors that the Android platform exposes~\cite{androidmotion}. The accelerometer reports acceleration including gravity in m/s$^2$, and the gyroscope reports the rate of rotation in rad/s. The linear acceleration sensor reports acceleration with gravity removed. The step counter reports the number of steps since the last reboot while the sensor is active, and the step detector raises an event for each step. In addition, the platform's location services provide position and speed together with an indication of whether a fix came from a mock location provider. No external hardware is required.
+
+The step values reported by the operating system are not used as ground truth. They are produced by the phone's own algorithm, which is itself the target of the attacks, because it counts shaken steps as real. They are therefore used as a weak reference and as one input to consistency checks (Section~\ref{sec:sensor-features}).
+
+\section{AI and Machine-Learning Technologies}
+\label{sec:tech-ai}
+Python is the language of the fraud-detection pipeline. Classical models, namely random forests, support vector machines and k-nearest-neighbour classifiers, will be built with scikit-learn. They are the model families used by the reviewed sensor-based studies~\cite{lee2025realsteps,campos2020gps}, so using them keeps the baseline comparable with the literature. PyTorch is available for neural models, for example a convolutional network of the kind that Lee evaluates~\cite{lee2025realsteps}. The trained model is served through the Flask backend inside a container. The choice of the final model family for the fusion model is an experimental decision for the next phase and is described in Chapter~\ref{ch:fraud}.
+
+\section{Technology Summary}
+\label{sec:tech-summary}
+\begin{table}[htbp]
+\centering
+\caption{Technology stack and justification}
+\label{tab:tech-summary}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}L{2.7cm}L{4.1cm}L{6.2cm}@{}}
+\toprule
+\textbf{Technology} & \textbf{Role in Kinesis} & \textbf{Reason for selection}\\\midrule
+Solidity & Smart contracts for tokens, games, staking, treasury, governance & EVM-native; compatible with VRF and ERC-4337; audited libraries\\
+Polygon Amoy & Public test network & EVM compatible; no real cost; actively supported; portable contracts\\
+Chainlink VRF & Randomness for game outcomes & Block-hash randomness can be biased; VRF proof is verified on-chain\\
+ERC-4337 & Smart-contract wallets and sponsored gas & Gas payment cannot be removed at the application layer; no protocol change needed\\
+Hyperledger Fabric & Audit ledger & Permissioned, channel-based, endorsement-backed audit with no per-write gas\\
+OpenZeppelin & Token and governance contracts & Reviewed implementations of standards\\
+Flask & Backend and inference service & Same language as the machine-learning code\\
+Docker & Deployment & Reproducible containers for the backend, ledger nodes and inference\\
+React and Next.js & Web dApp & Standard web stack with wallet libraries\\
+MetaMask and WalletConnect & Wallet login & Users keep control of their own wallets\\
+Kotlin and Android sensor APIs & Mobile data capture & Exact timestamps and background capture; built-in sensors only\\
+Python, scikit-learn, PyTorch & Sensor, wallet and fusion models & Model families used in the reviewed literature\\\bottomrule
+\end{tabular}
+\end{table}

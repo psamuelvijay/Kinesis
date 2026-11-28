@@ -1,0 +1,48 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % layer bands
+  \foreach \t/\b/\n in {0/-2.9/{Layer 1: User}, -3.2/-6.9/{Layer 2: Verification}, -7.2/-10.3/{Layer 3: Blockchain}, -10.6/-13.1/{Layer 4: Output}}{
+    \draw[kNavy!40, fill=kPale!45, rounded corners=3pt] (0,\t) rectangle (14.3,\b);
+    \node[font=\scriptsize\bfseries, text=kNavy, anchor=north west] at (0.15,\t-0.05) {\n};
+  }
+  % Layer 1
+  \node[dark, minimum width=4.6cm, minimum height=1.3cm] (web) at (2.9,-1.65) {\textbf{Web dApp}\\[-1pt]\scriptsize wallet login (MetaMask / WalletConnect)\\[-1pt]\scriptsize stake-to-play games, staking pool};
+  \node[dark, minimum width=4.6cm, minimum height=1.3cm] (mob) at (10.2,-1.65) {\textbf{Mobile app}\\[-1pt]\scriptsize accelerometer, gyroscope, GPS\\[-1pt]\scriptsize built-in sensors only};
+  % Layer 2
+  \node[plain, minimum width=3.0cm, minimum height=1.2cm] (flask) at (2.2,-5.2) {\textbf{Flask backend}};
+  \draw[kNavy, rounded corners=2pt, fill=white] (6.6,-3.75) rectangle (14.0,-6.7);
+  \node[font=\footnotesize\bfseries, text=kNavy, anchor=north] at (10.3,-3.78) {AI Fraud Detection Engine};
+  \node[plain, text width=2.9cm, minimum height=1.0cm] (onc) at (8.5,-4.9) {\scriptsize on-chain wallet-behaviour analysis};
+  \node[plain, text width=2.9cm, minimum height=1.0cm] (off) at (12.1,-4.9) {\scriptsize off-chain sensor plausibility check};
+  \node[teal, minimum width=2.6cm] (fus) at (10.3,-6.05) {\scriptsize\textbf{Fusion Model}};
+  \draw[arr] (onc.south) -- (9.4,-5.8);
+  \draw[arr] (off.south) -- (11.2,-5.8);
+  % Layer 3
+  \node[dark, minimum width=7.2cm, minimum height=1.9cm, text width=6.9cm] (sc) at (3.9,-8.85) {\textbf{Smart contracts} (Solidity, Polygon Amoy)\\[-1pt]\scriptsize staking, games, dual token, treasury\\[-1pt]\scriptsize Chainlink VRF, ERC-4337 Paymaster};
+  \node[dark, minimum width=5.2cm, minimum height=1.9cm] (hlf) at (11.3,-8.85) {\textbf{Hyperledger Fabric}\\[-1pt]\scriptsize permissioned audit ledger\\[-1pt]\scriptsize tamper-evident audit logging};
+  % Layer 4
+  \node[plain, minimum width=5.4cm, minimum height=1.2cm] (dash) at (4.0,-11.85) {\textbf{Live dashboard}\\[-1pt]\scriptsize balances, game results, fraud alerts};
+  \node[plain, minimum width=3.6cm] (dao) at (11.6,-11.2) {\scriptsize DAO governance};
+  \node[plain, minimum width=3.6cm] (vou) at (11.6,-12.4) {\scriptsize Voucher redemption};
+  % arrows
+  \draw[arr] (2.5,-2.3) -- (2.5,-4.6);
+  \draw[arr] (7.9,-1.65) -- (6.0,-1.65) -- (6.0,-4.8) -- (3.7,-4.8);
+  \draw[arr] (3.7,-5.5) -- (6.6,-5.5);
+  % Backend writes to both ledgers
+  \draw[arr] (3.0,-5.8) -- (3.0,-7.9);
+  \draw[arr] (3.5,-5.8) -- (3.5,-6.5) -- (11.3,-6.5) -- (11.3,-7.9);
+  % Smart contracts to dashboard
+  \draw[arr] (3.0,-9.8) -- (3.0,-11.25);
+  % Fabric to dashboard (via backend indexer, implicit)
+  \draw[arr] (9.2,-9.8) -- (9.2,-10.45) -- (5.5,-10.45) -- (5.5,-11.25);
+  % Dashboard to Layer 4 outputs
+  \draw[arr] (6.7,-11.5) -- (9.8,-11.2);
+  \draw[arr] (6.7,-12.2) -- (9.8,-12.4);
+  % throttling feedback
+  \draw[darr] (14.0,-5.2) -- (14.15,-5.2) -- (14.15,-1.65) -- (12.5,-1.65);
+  \node[lbl, rotate=90, fill=kPale!45, inner sep=1pt] at (14.15,-3.4) {reward throttled if flagged};
+\end{tikzpicture}
+\caption{Four-layer architecture of Kinesis. The Flask backend mediates communication between the AI engine, smart contracts and Hyperledger Fabric. The two ledgers operate independently with backend-coordinated writes.}
+\label{fig:architecture}
+\end{figure}

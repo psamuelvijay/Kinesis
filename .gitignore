@@ -1,35 +1,129 @@
+# ============================================================================
+# Kinesis Project - .gitignore
+# A fraud-resistant, self-sustaining move-to-earn platform
+# ============================================================================
 
+# --- External data repository (separate repo in teammate's account) ---
 Kinesis - data/
 
+# --- Kiro AI agent artifacts (local development only) ---
+.kiro/
+.kiroignore
+.agents/
 
-# --- Phase 1 additions ---
-# Raw dataset contents (large); keep placeholders, docs, and inventory files
-datasets/*/raw/*
-!datasets/*/raw/.gitkeep
+# --- IDE and editor ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 
-# Python
+# --- Python ---
 .venv/
 venv/
 env/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
 .ipynb_checkpoints/
 .pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
 
-# Android
+# --- Android ---
 android/**/build/
 android/**/.gradle/
+android/**/.kotlin/
 android/**/.idea/
 android/**/local.properties
 android/**/*.apk
 android/**/*.aab
+android/**/*.dex
+android/**/captures/
+android/**/*.iml
+.gradle/
 .kotlin/
 
-# OS / Office temp
-~$*
-Thumbs.db
+# --- LaTeX build artifacts ---
+docs/final_report/build/*.aux
+docs/final_report/build/*.log
+docs/final_report/build/*.out
+docs/final_report/build/*.toc
+docs/final_report/build/*.lot
+docs/final_report/build/*.lof
+docs/final_report/build/*.fls
+docs/final_report/build/*.fdb_latexmk
+docs/final_report/build/*.synctex.gz
+docs/final_report/build/*.xdv
+# Keep the final PDF
+!docs/final_report/build/main.pdf
 
+# --- Backups and temporary files ---
+*_backup_*/
+*_tmp/
+audit_tmp/
+~$*
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# --- Datasets ---
+# Raw dataset contents (large public datasets); keep structure and docs
+datasets/*/raw/*
+!datasets/*/raw/.gitkeep
+!datasets/*/raw/README.md
+
+# Extracted/preprocessed datasets (can be regenerated)
 datasets/*/extracted/
-# Phase 4: raw live recordings contain personal GPS traces; keep only placeholders
+
+# Live recordings contain personal GPS traces; keep only placeholders
 datasets/live_recordings/*/*
-!datasets/live_recordings/*/.gitkeep
+!datasets/live_records/*/.gitkeep
+!datasets/live_recordings/*/README.md
+
+# --- Results (temporary/intermediate) ---
+# Keep published metrics and plots; ignore temporary results
+results/android_m0_m1_tmp/
+results/android_m2_tmp/
+results/logger_audit_tmp/
+results/metrics/phase*_gates/
+
+# --- Documentation (selective) ---
+# Keep working backups local only
+docs/final_report_backup_*/
+docs/final_report_working/
+docs/audit_tmp/
+# Keep correction reports local (they're audit trails, not documentation)
+docs/*CORRECTION*.md
+docs/*VERIFICATION*.md
+# Keep prompt files local
+docs/*prompt*.txt
+docs/friend_reference_report.txt
+
+# --- Machine Learning Models ---
+# Trained model checkpoints (large); keep only architecture definitions
+ml/models/checkpoints/
+ml/models/saved_models/
+ml/models/*.h5
+ml/models/*.pt
+ml/models/*.pth
+ml/models/*.ckpt
+!ml/models/architectures/
+!ml/models/README.md
+
+# --- OS and Office temp ---
+Thumbs.db
+.DS_Store
+~$*
+*.lnk

@@ -1,0 +1,62 @@
+% Figure 6.2: ERC-4337 gasless transaction flow.
+% CORRECTED: No border overlaps, clear validation box, properly routed arrows,
+% consistent numbering, no hyphenation issues, centered caption.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Step boxes (top row) - wider spacing
+  \node[dark, text width=2.6cm, minimum height=1.5cm, font=\scriptsize, align=center] (a) at (1.5,0)
+    {1. Account signs UserOperation};
+  \node[dark, text width=2.6cm, minimum height=1.5cm, font=\scriptsize, align=center] (b) at (5.2,0)
+    {2. UserOperation enters mempool};
+  \node[dark, text width=2.6cm, minimum height=1.5cm, font=\scriptsize, align=center] (c) at (8.9,0)
+    {3. Bundler submits bundle};
+  \node[dark, text width=2.6cm, minimum height=1.5cm, font=\scriptsize, align=center] (ep) at (12.6,0)
+    {4. EntryPoint};
+  
+  % Top-row arrows
+  \draw[arr] (a.east) -- (b.west);
+  \draw[arr] (b.east) -- (c.west);
+  \draw[arr] (c.east) -- (ep.west);
+  
+  % Validation phase box (Step 5) - proper spacing from top row
+  \draw[kNavy, rounded corners=3pt, fill=kPale!30] (7.8,-1.8) rectangle (14.5,-5.2);
+  \node[font=\scriptsize\bfseries, text=kNavy, anchor=north west] at (7.9,-1.9) 
+    {5. Validation (before execution)};
+  
+  % Account and Paymaster validation boxes - non-overlapping
+  \node[plain, text width=2.6cm, minimum height=0.9cm, font=\scriptsize, align=center] (accval) at (9.5,-3.0)
+    {Account\\validation};
+  \node[teal, text width=3.0cm, minimum height=1.4cm, font=\scriptsize, align=center] (pmval) at (12.6,-3.5)
+    {\textbf{Paymaster}\\[-1pt]
+     (i) whitelist\\
+     (ii) daily limit\\
+     (iii) budget};
+  
+  % Arrows from EntryPoint to validation components - clean routing outside box
+  \draw[arr] (ep.south) |- (12.6,-1.4) -| (accval.north);
+  \draw[arr] (ep.south) |- (12.6,-1.4) -- (pmval.north);
+  
+  % Execution outcomes - proper spacing
+  \node[plain, text width=4.0cm, minimum height=1.0cm, draw=kTeal, font=\scriptsize, align=center]
+    (ok) at (3.5,-3.2)
+    {\textbf{6. Pass:}\\gas sponsored, executes};
+  
+  \node[warn, text width=4.0cm, minimum height=1.0cm, font=\scriptsize, align=center]
+    (no) at (3.5,-5.9)
+    {\textbf{7. Fail:}\\rejected, no execution};
+  
+  % Outcome arrows - clean routing with labels outside boxes
+  \draw[arr] (7.8,-3.2) -- (ok.east);
+  \node[lbl, above] at (5.6,-3.2) {\scriptsize pass};
+  
+  \draw[arr] (7.8,-4.8) -| (5.8,-5.9) -- (no.east);
+  \node[lbl, above] at (6.6,-5.9) {\scriptsize fail};
+  
+  % Guard-rails note - moved down to avoid overlap with figure caption
+  \node[lbl, text width=12.5cm, align=center, font=\scriptsize] at (8.0,-7.2)
+    {\textit{The Paymaster enforces guard rails: operation whitelist, per-wallet daily limit, treasury budget cap. Only operations passing all checks proceed to execution.}};
+\end{tikzpicture}
+\caption{ERC-4337 gasless transaction flow. Paymaster validation occurs within the validation phase (Step 5), before execution begins (Steps 6--7).}
+\label{fig:erc4337}
+\end{figure}

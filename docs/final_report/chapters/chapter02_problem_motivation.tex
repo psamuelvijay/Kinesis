@@ -1,0 +1,66 @@
+\chapter{Problem Statement and Motivation}
+\label{ch:problem}
+
+\section{Problem Definition}
+\label{sec:problem-def}
+Move-to-earn and play-to-earn platforms, such as Sweatcoin and StepN, have shown that blockchain-based rewards motivate real-world activity. Several prominent platforms in this category have nevertheless encountered structural problems. Reward issuance frequently outpaces real token demand, which causes the token value to collapse once early incentives fade. In addition, the platforms have no reliable way to confirm that the rewarded activity is genuine, so bots, GPS-spoofing tools and emulators can fabricate steps or gameplay and collect rewards without being detected.
+
+The problem addressed by this project is the design of a Web3 reward ecosystem that remains economically sustainable and that can distinguish genuine activity from fabricated activity before a reward is paid. The affected parties are ordinary users who want fair rewards for real activity, platform operators who must keep the token economy viable, and the wider Web3 community, whose credibility suffers each time a reward economy collapses.
+
+\section{Existing Challenges}
+\label{sec:challenges}
+Four challenges recur in existing P2E and M2E platforms. They are summarised in Table~\ref{tab:challenges}, together with the root cause of each and the design response that Kinesis proposes.
+
+\subsection{Unsustainable Token Economics}
+In most reward platforms the token is issued as a reward and has few reasons to be held or spent. When new issuance exceeds the demand for the token, its value falls. Falling value lowers the real worth of rewards, which in turn drives participants away and reduces demand further. Yu et al.\ identify the economics of tokens and the governance of the platform as open challenges for P2E projects~\cite{yu2022sok}. Kinesis responds with a dual-token model in which one token has a fixed supply and the other is issued only after a reward has been verified and is spent in several token sinks (Chapter~\ref{ch:tokens}).
+
+\subsection{Reward Fraud}
+A reward platform pays for activity that it cannot observe directly. A phone reports steps and locations, and a script reports game actions. If these reports are accepted without checks, a dishonest user can submit fabricated reports. Section~\ref{sec:fraud-concerns} discusses the fraud methods in more detail.
+
+\subsection{Onboarding Friction}
+A first-time user of a conventional Web3 application must install a wallet, secure a seed phrase and acquire the native token of the chain to pay transaction fees. The fee requirement cannot be removed by the application alone, because the payment of fees is enforced by the protocol. The design response in Kinesis is account abstraction, in which a smart contract wallet is created for new users and the platform sponsors the fees of a limited set of onboarding actions (Chapter~\ref{ch:tech}).
+
+\subsection{Revenue Opacity}
+Users of existing platforms generally cannot verify how the operator earns money or whether the platform can cover its costs without printing new tokens. Kinesis proposes an on-chain treasury that receives every revenue stream and whose balance is visible to everyone (Chapter~\ref{ch:tokens}).
+
+\begin{table}[htbp]
+\centering
+\caption{Challenges in existing P2E/M2E platforms, their causes and the Kinesis design response}
+\label{tab:challenges}
+\small
+\begin{tabular}{@{}L{3.0cm}L{4.6cm}L{5.4cm}@{}}
+\toprule
+\textbf{Challenge} & \textbf{Root cause} & \textbf{Kinesis design response}\\\midrule
+Unsustainable tokenomics & Issuance outpaces demand; few reasons to spend the token & Dual-token model with verified issuance and token sinks\\
+Reward fraud & Rewards depend on activity data that the user controls & Fusion of on-chain behaviour and sensor plausibility before payment\\
+Onboarding friction & Gas fees and seed phrases are required before first use & ERC-4337 account abstraction with a Paymaster\\
+Revenue opacity & Operator income is not publicly verifiable & Transparent on-chain treasury\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fraud-Related Concerns}
+\label{sec:fraud-concerns}
+A blockchain guarantees that a recorded transaction cannot be changed afterwards. It does not guarantee that the data behind the transaction was true when it was submitted. A spoofed step count or an automated game action, once signed and submitted, is recorded as permanently as a genuine one. Verification therefore has to take place at the point where data enters the system and not only at the point where it is stored.
+
+Reward fraud in a move-to-earn setting can take several forms. A user may shake the phone by hand to produce acceleration patterns that resemble steps. A pendulum or an arm-swing rig may do the same without effort. A motorised device may swing the phone mechanically, which Lee refers to as an auto-walker~\cite{lee2025realsteps}. A user may feed a fake location into the phone through a mock location provider while the phone is stationary, which is the type of GPS spoofing studied by Campos et al.~\cite{campos2020gps}. The two methods can also be combined, so that a mock location is supported by a physical fake. Neural-network classifiers have also been applied to GPS spoofing detection in aerospace contexts, confirming the generality of learned detectors across domains~\cite{bose2022gps}. In the wallet domain, scripts may claim rewards at unnaturally regular intervals, and one person may operate many wallets.
+
+Existing research examines these two kinds of evidence separately. Chaitanya Anil et al.\ score fraud from on-chain transaction attributes~\cite{anil2026blockchainfraud}, whereas Lee and Campos et al.\ use phone-sensor data~\cite{lee2025realsteps,campos2020gps}. Each source has blind spots, which Chapter~\ref{ch:gap} uses to motivate the research gap.
+
+\section{Sustainability Concerns}
+\label{sec:sustain-concerns}
+Sustainability has an economic and an operational side. The economic side is the balance between the creation of tokens and their removal from circulation. The operational side is whether the platform has a revenue source that is independent of new token issuance. A platform that depends on new participants to buy tokens from earlier participants is exposed whenever growth slows. The Kinesis design therefore ties token creation to verified activity, provides several uses of the token that remove it from circulation, and collects fees into a public treasury. The details are given in Chapter~\ref{ch:tokens}. The effectiveness of these measures cannot be claimed at the design stage. It will have to be examined by simulation in the next phase.
+
+Gasless onboarding adds a further sustainability concern, because a platform that pays transaction fees for its users can itself be drained by abusive transactions. The proposed Paymaster therefore sponsors only a whitelist of operations, applies a daily limit to each wallet and stops when its funded budget is exhausted (Section~\ref{sec:erc4337}).
+
+\section{Research Motivation}
+\label{sec:motivation}
+The motivation for this project comes from four directions.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Technological.} Kinesis integrates blockchain, AI-based verification and mobile sensing in one system. Each of these has been studied alone, but their combination for reward verification has not been examined in the literature reviewed for this report.
+\item \textbf{Societal.} Reward systems that encourage walking can support physical activity across a large population, provided that the rewards go to people who are actually active.
+\item \textbf{Economic.} A reward economy that survives only while new users keep arriving harms participants when it collapses. A design that links issuance to verified activity and makes its finances visible addresses this directly.
+\item \textbf{Industrial.} Web3 gaming and decentralised physical-activity applications need auditable and sustainable reward mechanisms if they are to be trusted outside their existing user base.
+\end{itemize}
+
+The project is positioned as an integration and extension of established blockchain, machine-learning and security techniques into a combination that has not been tested, and it does not claim to introduce a new primitive in any of these areas.

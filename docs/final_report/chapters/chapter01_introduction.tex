@@ -1,0 +1,71 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Background}
+\label{sec:background}
+Blockchain technology allows a group of mutually distrusting parties to maintain a shared record of transactions without a central administrator. Programs called smart contracts extend this record with rules that execute automatically when their conditions are met. Together, these two ideas have made it possible to build applications in which the ownership of digital assets, the payment of rewards and the governance of the application itself are handled by publicly verifiable code rather than by a single company. Applications of this kind are called decentralised applications (dApps), and the broader ecosystem built around them is commonly referred to as Web3.
+
+One of the earliest consumer-facing categories of Web3 applications links participation to financial reward. A user performs an activity, such as playing a game or walking, and receives a digital token in return. The token can be traded, spent inside the application or exchanged for other goods. This design turns user attention and effort into an asset and has attracted a large number of participants. It also creates a direct incentive to cheat, because every reward that is obtained dishonestly has real monetary value.
+
+\section{Play-to-Earn and Move-to-Earn Ecosystems}
+\label{sec:p2e-m2e}
+In a play-to-earn (P2E) system, the user earns tokens by playing a game, completing in-game tasks or holding in-game assets. Yu et al.\ describe P2E projects in terms of their economic and governance models and their implementation, and they observe that blockchain technology can give these projects robustness, transparency, composability and decentralised governance~\cite{yu2022sok}. The same study notes that P2E has also been a controversial category and that there has been little systematic research on it.
+
+A move-to-earn (M2E) system applies the same principle to physical activity. The application measures the movement of the user, usually with the sensors of a smartphone, and converts verified movement into tokens. Lee describes M2E applications as a shift from digital entertainment towards rewards for real-world movement such as walking or running~\cite{lee2025realsteps}. Alshater places these platforms within the broader category of decentralised physical infrastructure networks (DePIN), in which physical activity generates on-chain value~\cite{alshater2026depin}. Because the reward depends on a physical quantity that the application cannot observe directly, M2E systems depend on sensor data that the user controls. Sweatcoin and StepN are commonly named examples of this category.
+
+Kinesis combines both categories in one ecosystem. Users log in with a wallet, play skill-based games in which they stake tokens, stake tokens in a pool, and earn further tokens for verified walking recorded by a mobile application. The remaining chapters describe how the proposed system is designed to keep such an ecosystem honest and financially sustainable.
+
+\section{Problems in Existing Ecosystems}
+\label{sec:existing-problems}
+Platforms in this category have demonstrated that users respond to token rewards, but several prominent examples have encountered challenges in four areas, which are examined in detail in Chapter~\ref{ch:problem}.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Unsustainable token economics.} Rewards are issued faster than the demand for the token grows, so the value of the token falls and the incentive to take part disappears. The collapse of StepN, in which token issuance outpaced demand, is the motivating failure case for this project.
+\item \textbf{Reward fraud.} Bots, automated walking devices and GPS-spoofing tools can fabricate activity that the application accepts as genuine, so dishonest users take rewards from honest ones.
+\item \textbf{Onboarding friction.} A new user must obtain a crypto wallet, hold the native token of the network to pay transaction fees and safeguard a seed phrase before doing anything useful. Many potential users stop at this stage.
+\item \textbf{Revenue opacity.} Users cannot easily see how the operator of the platform earns money or whether the platform can sustain itself financially.
+\end{enumerate}
+
+\section{Project Objectives}
+\label{sec:objectives}
+The overall objective of Kinesis is to design a fraud-resistant, self-sustaining play-to-earn and move-to-earn Web3 ecosystem that addresses token-value collapse, reward fraud, onboarding friction and revenue opacity within a single integrated system. This objective is divided into the specific objectives listed below. Table~\ref{tab:objectives} relates each objective to the part of the design that addresses it.
+
+\begin{enumerate}[leftmargin=*]
+\item To design an architecture that separates user interaction, verification, blockchain execution and output into four layers.
+\item To design a fraud detection engine that combines on-chain wallet behaviour with off-chain phone-sensor plausibility checks.
+\item To define a dual-token economic model whose issuance is tied to verified activity and whose spending is directed into token sinks.
+\item To design gasless onboarding so that a new user does not need to understand transaction fees or seed phrases.
+\item To design a permissioned audit ledger so that every fraud decision can be examined later without exposing verification internals on a public chain.
+\item To design a transparent on-chain treasury and governance process through which the platform revenue and rule changes can be inspected.
+\item To plan the data collection and evaluation needed to test whether signal fusion improves fraud detection over either signal alone.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Project objectives and the design elements that address them}
+\label{tab:objectives}
+\small
+\begin{tabular}{@{}cL{6.2cm}L{6.4cm}@{}}
+\toprule
+\textbf{No.} & \textbf{Objective} & \textbf{Design element (chapter)}\\\midrule
+1 & Four-layer separation of concerns & Overall architecture (Ch.~\ref{ch:design})\\
+2 & Combined on-chain and sensor fraud detection & AI Fraud Detection Engine and Fusion Model (Ch.~\ref{ch:fraud})\\
+3 & Verified issuance and token sinks & Dual-token model (Ch.~\ref{ch:tokens})\\
+4 & Gasless onboarding & ERC-4337 account abstraction and Paymaster (Ch.~\ref{ch:tech})\\
+5 & Tamper-evident audit of fraud decisions & Hyperledger Fabric audit ledger (Ch.~\ref{ch:design})\\
+6 & Transparent revenue and governance & Treasury contract and DAO (Ch.~\ref{ch:tokens})\\
+7 & Test of signal fusion & Data collection plan and evaluation (Ch.~\ref{ch:eval})\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Scope of the Project}
+\label{sec:scope}
+This report covers the literature survey and the system design of Kinesis. It contains the problem analysis, the review of related work, the research gap, the proposed architecture, the selection of technologies, the economic model, the design of the fraud detection engine, and the plan for data collection and evaluation.
+
+The report does not contain implementation details, experimental results or test outcomes. The data collection plan and the evaluation methodology are proposals that describe what will be collected and how the proposed system will be assessed. Statements about the behaviour of the system describe its intended design and are written in the future tense. The implementation of the testbed and the execution of the evaluation are planned for the next phase of the project.
+
+The system is designed for a public test network, not for a production network with real monetary value. The mobile application will use only the sensors built into a phone, namely the accelerometer, the gyroscope and the location receiver, and no external hardware.
+
+\section{Organisation of the Report}
+\label{sec:organisation}
+Chapter~\ref{ch:problem} states the problem and the motivation. Chapter~\ref{ch:lit} reviews five related works and compares them. Chapter~\ref{ch:gap} identifies the research gap, states the research question and gives an overview of the proposed system and its workflow. Chapter~\ref{ch:design} describes the four-layer architecture, its components and the data flow between them. Chapter~\ref{ch:tech} lists the technologies chosen for the system and justifies each choice. Chapter~\ref{ch:tokens} presents the dual-token economic model. Chapter~\ref{ch:fraud} describes the design of the AI fraud detection engine. Chapter~\ref{ch:eval} sets out the data collection plan and the evaluation methodology. Chapter~\ref{ch:conclusion} summarises the design and outlines the future scope.

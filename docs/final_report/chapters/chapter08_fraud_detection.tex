@@ -1,0 +1,174 @@
+\chapter{AI Fraud Detection Design}
+\label{ch:fraud}
+
+\section{Design Rationale}
+\label{sec:fraud-rationale}
+The previous chapters established that a reward claim has to be checked before it is paid, and that neither on-chain evidence nor sensor evidence is sufficient alone (Table~\ref{tab:blindspots}). The AI Fraud Detection Engine therefore evaluates both and combines them. Four design principles apply throughout.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Verify at the point of entry.} The decision is made before any token is minted, because the blockchain cannot correct a false record afterwards.
+\item \textbf{Cost-aware decisions.} A false block takes a reward from an honest user and damages trust. The engine is therefore designed around the number of false blocks per device-hour and not around overall accuracy.
+\item \textbf{Sustained evidence.} A single suspicious window does not trigger a block. The decision rests on evidence that persists over several windows.
+\item \textbf{No forced decisions.} When evidence is missing, poor or conflicting, the engine reports that it cannot decide and does not guess.
+\end{enumerate}
+
+\section{Threat Model and Attack Scenarios}
+\label{sec:threat-model}
+The engine is designed against two groups of attacks. The first group consists of five sensor-side attacks, which are also the attacks used in the evaluation (Chapter~\ref{ch:eval}). The second group consists of wallet-side behaviours that script-based farming produces. Table~\ref{tab:attacks} lists them. An attacker may perform a sensor-side attack in a naive way, or in a mimic mode in which the operator adjusts the motion to resemble the cadence of walking, which is about 1.5 to 2.2 steps per second.
+
+\begin{table}[htbp]
+\centering
+\caption{Attack scenarios considered by the fraud detection design}
+\label{tab:attacks}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}cL{3.4cm}L{5.0cm}L{3.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Scenario} & \textbf{Description} & \textbf{Main evidence}\\\midrule
+F1 & Hand shake, slow & The user shakes the phone by hand at a slow rate to produce step-like acceleration & Sensor\\
+F2 & Hand shake, fast & As F1, at a fast rate & Sensor\\
+F3 & Pendulum or arm swing & The phone swings on a string, or the arm of a seated user swings & Sensor\\
+F4 & Mock GPS while stationary & A mock location provider reports movement while the phone is not moving & Sensor and location\\
+F5 & Mock GPS with a physical fake & A mock location is combined with a physical fake of steps (F1, F2 or F3) & Sensor and location\\
+W1 & Rapid-fire claims & A script claims rewards at an unnaturally high rate & Wallet\\
+W2 & Uniform claim intervals & Claims arrive with machine-like regular spacing & Wallet\\
+W3 & Multi-wallet farming & One device or person operates several wallets & Wallet\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{On-Chain Wallet Behaviour Analysis}
+\label{sec:onchain-features}
+The on-chain analysis describes how a wallet behaves over time. It draws on the public events of the Polygon Amoy contracts, such as game entries, staking actions and reward claims, and it can cross-reference earlier decisions in the audit ledger. Chaitanya Anil et al.\ score fraud from transaction size, frequency and velocity~\cite{anil2026blockchainfraud}, and the Kinesis features follow the same idea but are adapted to reward claims. Table~\ref{tab:onchain-features} lists the strictly on-chain features that define baseline B3.
+
+\begin{table}[htbp]
+\centering
+\caption{On-chain behavioural features (baseline B3)}
+\label{tab:onchain-features}
+\small
+\begin{tabular}{@{}L{3.3cm}L{5.0cm}L{4.5cm}@{}}
+\toprule
+\textbf{Feature} & \textbf{Definition} & \textbf{Fraud signal}\\\midrule
+Reward claim interval & Mean and variance of the time between successive claims & Unusually uniform intervals suggest a script\\
+Claim velocity & Claims per hour & Rapid-fire claims that exceed human claim rates\\
+Wallet age and activity & Age of the wallet, balance and prior activity & New or empty wallets with sudden high claim activity\\
+Transaction size, frequency and velocity & Value and rate of the transfers of the wallet, following~\cite{anil2026blockchainfraud} & Abnormal flows around claims\\\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Cross-modal features for the Fusion Model.}
+The features above are strictly on-chain and define baseline B3. The Fusion Model additionally receives cross-modal features that require both on-chain and off-chain information. Table~\ref{tab:crossmodal-features} lists them.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-modal features (Fusion Model only)}
+\label{tab:crossmodal-features}
+\small
+\begin{tabular}{@{}L{3.3cm}L{5.0cm}L{4.5cm}@{}}
+\toprule
+\textbf{Feature} & \textbf{Definition} & \textbf{Signal}\\\midrule
+Claim velocity against sensor evidence & Claims per hour compared with the number of steps per hour that the sensor evidence makes plausible & Claims that exceed what the motion data allows; the core fusion signal\\
+Multi-wallet device association & Number of wallet addresses associated with the same device, identified by an off-chain install identifier & Coordinated multi-wallet farming from one physical device\\\bottomrule
+\end{tabular}
+\end{table}
+
+The on-chain analysis produces a score $p_c \in [0,1]$ that describes how script-like or farm-like the recent behaviour of the wallet is. Recent work confirms the effectiveness of anomaly detection on blockchain transaction data: Morishima applies statistical features to small-scale blockchain transactions~\cite{morishima2024anomaly}, Chen et al.\ combine a graph convolutional network with LightGBM for transaction anomaly detection~\cite{chen2025gcn}, and Qing et al.\ propose unsupervised detection through feature distribution learning~\cite{qing2026unsupervised}. These approaches inform the wallet-side model but are not directly adopted, because they do not consider sensor-side evidence. A model trained only on these features is baseline B3 of the evaluation.
+
+\section{Off-Chain Sensor Plausibility Analysis}
+\label{sec:sensor-features}
+The sensor analysis asks whether the data sent by the phone is consistent with a person who is actually walking. The mobile application records accelerometer and gyroscope data at 100 Hz, location at 1 Hz with the mock-provider flag, and the step detector and step counter of the operating system. The stream is divided into windows of 10 s with a stride of 5 s, and the effect of window lengths of 5 s and 20 s will be examined as a sensitivity analysis. The feature groups in Table~\ref{tab:sensor-features} are computed for each window.
+
+\begin{table}[htbp]
+\centering
+\caption{Sensor plausibility features per window}
+\label{tab:sensor-features}
+\small
+\begin{tabular}{@{}L{3.3cm}L{5.0cm}L{4.5cm}@{}}
+\toprule
+\textbf{Feature group} & \textbf{Examples} & \textbf{Purpose}\\\midrule
+Motion magnitude & Mean, standard deviation, root mean square and energy of acceleration and gyroscope magnitudes & Separates still, shaken and walking motion\\
+Periodicity and cadence & Dominant frequency, spectral energy, spectral entropy, peak count; estimated steps per second & Checks whether the periodic pattern matches human gait\\
+Location consistency & Speed and displacement from GPS, location accuracy, mock-provider flag & Detects reported movement that the motion data does not support\\
+Speed against cadence & Speed implied by the cadence compared with the speed from GPS & Detects combinations that are physically implausible\\
+Step consistency & Increments of the operating-system step counter compared with steps estimated from the motion and with distance from GPS & Uses the step counter as a weak reference and as a consistency check\\\bottomrule
+\end{tabular}
+\end{table}
+
+The operating-system step counter is not used as a label, because it is produced by the algorithm that the attacks target (Section~\ref{sec:tech-mobile}). Beyond binary classification, Bose demonstrates that neural-network architectures can effectively separate genuine from spoofed GPS signals in real-time aerospace applications, supporting the feasibility of learned GPS-plausibility checks on mobile devices~\cite{bose2022gps}. The sensor analysis produces a score $p_s \in [0,1]$ for the window. Candidate model families are those of the sensor-based literature, namely random forest, support vector machine, k-nearest neighbour and convolutional networks~\cite{lee2025realsteps}, and a model of this kind is baseline B2. Identifiers of the subject, the phone and the session will never be used as features, so that the model cannot learn who or what recorded the data instead of what was done.
+
+\section{Fusion Model}
+\label{sec:fusion}
+The Fusion Model is the research contribution of the project. It receives the sensor features $\mathbf{x}_s$ of Table~\ref{tab:sensor-features}, the strictly on-chain wallet features $\mathbf{x}_c$ of Table~\ref{tab:onchain-features}, and the cross-modal features $\mathbf{x}_{sc}$ of Table~\ref{tab:crossmodal-features}, which require both on-chain and off-chain information. The model produces a fraud likelihood
+\begin{equation}
+p_w = f_\theta\big([\,\mathbf{x}_s \;;\; \mathbf{x}_c \;;\; \mathbf{x}_{sc}\,]\big),
+\label{eq:fusion}
+\end{equation}
+where $f_\theta$ is a classifier. This is feature-level fusion: one model sees all the evidence at once and can learn interactions between the two sources and their cross-modal relationships, for example that a high claim velocity relative to plausible steps matters more when the motion is only weakly periodic.
+
+A second fusion variant is included as an ablation. In decision-level fusion the scores of the two single-source models are combined by a small logistic model,
+\begin{equation}
+p_w^{\text{late}} = \sigma\big(a\,\mathrm{logit}(p_s) + b\,\mathrm{logit}(p_c) + d\big),
+\label{eq:latefusion}
+\end{equation}
+where $\sigma$ is the logistic function and $a$, $b$ and $d$ are fitted on training subjects. Comparing the two variants shows whether the gain, if any, comes from combining finished scores or from learning interactions between raw evidence. The family of classifier used for $f_\theta$ will be chosen on validation subjects and not on the test subjects.
+
+\section{Fraud Detection Workflow}
+\label{sec:fraud-workflow}
+Figure~\ref{fig:fraud-pipeline} shows the pipeline for one claim window. The sensor window and the wallet history are turned into features by one shared feature function, which is used both for training and for serving, and whose agreement in both settings will be checked by a unit test. The two single-source models and the Fusion Model then produce scores, and a decision rule converts the scores into one of three outcomes.
+
+\input{figures/fig_fraud_pipeline}
+
+The decision rule uses sustained evidence. For a user, a block is raised when at least $k$ of the last $m$ windows have a fraud likelihood of at least the threshold $\tau$. The values $k$, $m$ and $\tau$ are chosen on validation subjects to minimise the expected cost
+\begin{equation}
+J(\tau) = c_{\text{FB}}\cdot \mathrm{FB}_h(\tau) + c_{\text{M}}\,\big(1-\mathrm{DR}(\tau)\big),
+\label{eq:cost}
+\end{equation}
+where $\mathrm{FB}_h$ is the number of false blocks per device-hour, $\mathrm{DR}$ is the detection rate, and $c_{\text{FB}}$ and $c_{\text{M}}$ are the costs of a false block and of a missed attack. The two costs are product decisions that are fixed before the evaluation and are never tuned on the test subjects. The decision latency has a floor of $k$ times the window stride, which is the price of requiring sustained evidence.
+
+\section{Reward Throttling}
+\label{sec:throttling}
+The outcome of the decision rule is one of three states, and each has a defined effect on the reward and on the user, as Table~\ref{tab:decisions} shows.
+
+\begin{table}[htbp]
+\centering
+\caption{Decision outcomes and system actions}
+\label{tab:decisions}
+\small
+\begin{tabular}{@{}L{2.2cm}L{4.4cm}L{6.4cm}@{}}
+\toprule
+\textbf{Outcome} & \textbf{Meaning} & \textbf{System action}\\\midrule
+ACCEPT & Evidence is consistent with genuine activity & The backend signs an attestation, the reward is minted according to Equation~\ref{eq:reward}, and an audit record is written\\
+HOLD & Evidence is missing, poor or conflicting, for example a weak location fix or too little data & The reward for the window is deferred and the window is re-examined together with later windows; no penalty is applied; an audit record is written\\
+FLAG & Sustained evidence of fraud & The reward of the window is withheld, the throttling factor of the user is reduced, an audit record with the evidence summary is written, and the user is notified in the app\\\bottomrule
+\end{tabular}
+\end{table}
+
+The throttling factor $\theta_u$ of Equation~\ref{eq:reward} changes gradually and not abruptly. After a FLAG the factor is reduced, and after accepted windows it recovers,
+\begin{equation}
+\theta_u \leftarrow \max(\theta_{\min},\, \theta_u - \delta_{\downarrow}) \ \text{after FLAG},
+\qquad
+\theta_u \leftarrow \min(1,\, \theta_u + \delta_{\uparrow}) \ \text{after ACCEPT},
+\label{eq:throttle}
+\end{equation}
+where $\delta_{\downarrow}$, $\delta_{\uparrow}$ and $\theta_{\min}$ are parameters. A permanent lockout after a fixed number of alarms is avoided deliberately. It would punish genuine users after a few false alarms, which the design treats as the more harmful error. The reduced factor is the feedback that the user layer receives, shown as the throttling arrow in Figure~\ref{fig:architecture}.
+
+\section{Proposed Detection Architecture}
+\label{sec:fraud-architecture}
+The engine will run as a containerised inference service behind the Flask backend and has five parts.
+
+\begin{itemize}[leftmargin=*]
+\item A \emph{feature service} that implements the shared feature function for the sensor and wallet features.
+\item An \emph{on-chain reader} that fetches wallet event history through a node or an indexer.
+\item A \emph{model service} that holds the sensor model, the wallet model and the Fusion Model with versioned parameters and thresholds.
+\item A \emph{decision service} that applies the sustained-evidence rule and maintains the throttling factor of each user.
+\item An \emph{audit writer} that records the decision on the Fabric ledger.
+\end{itemize}
+
+The version of the model and of the thresholds that produced a decision is stored with its audit record, so every decision can be linked to the exact configuration that made it.
+
+\section{Audit Records and Explainability}
+\label{sec:explainability}
+
+\subsection*{Device-wallet association and privacy}
+\label{sec:device-wallet}
+The multi-wallet device association feature (Table~\ref{tab:crossmodal-features}) associates wallet addresses with a pseudonymous device install identifier. This identifier is a randomly generated string created when the application is first installed. It is not a hardware identifier and does not bind cryptographically to the device; it can be reset by reinstalling the application. For the purpose of the fraud feature it serves as a soft signal that multiple wallets were operated from the same application instance. The identifier is never transmitted to the public chain or the audit ledger in raw form; only the count of wallets seen with the same identifier within a time window is used as a feature. Privacy considerations require that the identifier cannot be linked to real-world identity, and the design stores only pseudonymous values.
+A fraud decision must be explainable to the user and to an auditor. For each non-ACCEPT decision the audit record contains a short evidence summary, which names the feature groups that contributed most to the score and the rule that fired, together with a hash of the complete feature vector. The summary tells an auditor why a claim was held or flagged, and the hash makes it possible to confirm later that the evidence presented is the evidence that was used, without storing raw sensor data on the ledger.
